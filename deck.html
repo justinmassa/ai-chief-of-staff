@@ -193,7 +193,7 @@ h2 {
 
 <div class="frame-top">
   <span>stafford <span class="dot">//</span> ai chief of staff</span>
-  <span id="topcount">01 / 14</span>
+  <span id="topcount">01 / 15</span>
 </div>
 
 <main id="deck">
@@ -205,7 +205,7 @@ h2 {
     <h1>STAFFORD<span class="cursor"></span></h1>
     <h2 style="color: var(--muted); font-weight: 400;">an AI chief of staff</h2>
     <p class="sub" style="margin-top: 10px;"><span class="hl">Claude Code in a trench coat</span></p>
-    <p class="foot" style="margin-top: 48px;">Justin Massa &middot; AI Hack Party &middot; July 2026<br />14 slides &middot; 8 production incidents &middot; 0 emails ever sent without a human</p>
+    <p class="foot" style="margin-top: 48px;">Justin Massa &middot; AI Hack Party &middot; July 2026<br />15 slides &middot; 9 production incidents &middot; 0 emails ever sent without a human</p>
   </div>
 </section>
 
@@ -234,9 +234,9 @@ h2 {
       <div class="metric"><div class="n">21+4</div><div class="l">scheduled jobs on the laptop, plus 4 on a Mac Mini</div></div>
       <div class="metric"><div class="n">756</div><div class="l">meeting transcripts processed</div></div>
       <div class="metric"><div class="n">969</div><div class="l">tasks through the graph (809 done)</div></div>
-      <div class="metric"><div class="n">456</div><div class="l">test functions</div></div>
+      <div class="metric"><div class="n">757</div><div class="l">tests passing at day's end (dawn: 497, four of them chronically failing)</div></div>
     </div>
-    <p class="foot">Also: 702 commits &middot; 1,350 chat messages, every one logged &middot; marginal LLM cost <span class="acc">$0</span> (subscription CLI, zero API-key paths)</p>
+    <p class="foot">Also: 702 commits &middot; 1,350 chat messages, every one logged &middot; marginal LLM cost <span class="acc">$0</span> (subscription CLI, zero API-key paths)<br />The freshest of those numbers are hours old: PRs #25-#39 were analyzed, built, deployed, and verified <span class="acc">in one day</span> (this one), by the system's own assistant</p>
   </div>
 </section>
 
@@ -455,7 +455,27 @@ the third time was benign  <span class="dim">(which is not the same as safe)</sp
   </div>
 </section>
 
-<!-- 12 · SECURITY -->
+<!-- 12 · WAR STORY 5 -->
+<section class="slide" data-title="war-story-5">
+  <div class="wrap">
+    <p class="eyebrow">war story 05 / the recursive proof</p>
+    <h2>The retro that proved its own thesis, live</h2>
+    <div class="term"><span class="t-head">incident log</span><span class="dim">T+0      </span>  the five-month retro is written. core finding: silent failure
+<span class="dim">         </span>  never leaves; it <span class="ok">moves up an abstraction level</span>
+<span class="dim">T+minutes</span>  deploying the day's final fixes, the agent-setup script runs.
+<span class="dim">         </span>  a plist symlinked into the repo back in March makes cp error:
+<span class="dim">         </span>  <span class="bad">"identical files"</span>. set -e kills the script mid-loop,
+<span class="dim">         </span>  AFTER the pass that unloaded every agent
+<span class="dim">RESULT   </span>  half of production silently <span class="bad">OFF</span>: the chat bot, the transcript
+<span class="dim">         </span>  watcher, the dashboard. nothing looked broken.
+<span class="dim">CAUGHT   </span>  only because the deploy routine <span class="ok">checks the services directly</span>
+<span class="dim">         </span>  instead of trusting exit codes</div>
+    <p class="sub" style="margin-top: 14px;">The fix: each service now gets its own unload-install-reload cycle (no fleet-wide dark window), per-service error isolation, symlink-aware copying, and a stray-plist warning for anything installed that the repo does not know about. That warning immediately flagged six relic agents from retired systems, still installed months after their systems died, including a one-shot job from April 2nd scheduled to fire a stale prompt once a year.</p>
+    <div class="lesson"><span class="tag">LESSON</span>Your deploy tooling is part of production. Verify services, not exit codes. The thesis demonstrated itself minutes after being written: the failure was silent, it lived one level above the code, and only a direct check of reality caught it.</div>
+  </div>
+</section>
+
+<!-- 13 · SECURITY -->
 <section class="slide" data-title="security">
   <div class="wrap">
     <p class="eyebrow">07 / security</p>
@@ -479,22 +499,23 @@ deny rules <span class="ok">HOLD</span> even under bypass mode</div>
   </div>
 </section>
 
-<!-- 13 · WHAT'S NEXT -->
+<!-- 14 · WHAT'S NEXT -->
 <section class="slide" data-title="whats-next">
   <div class="wrap">
     <p class="eyebrow">08 / what's next</p>
     <h2>One door where there used to be eight</h2>
     <div class="grid cols-3">
-      <div class="card"><h3>prompts to harness</h3><p>The absolute rules stop being prose and become settings-level denies, hooks, and per-session tool allowlists. The sandboxed second bot graduates from experiment to template.</p></div>
-      <div class="card"><h3>policy chokepoints as primitives</h3><p>Two functions, notify(...) and add_task(...), become the only doors. Every actor goes through them, including agents not written yet, so a policy improvement lands everywhere at once.</p></div>
-      <div class="card"><h3>an email reconciler, in shadow</h3><p>Same pattern that made the task reconciler safe: full pipeline, real data, real judgments, zero writes, until the logged verdicts prove it. Shadow first, then active.</p></div>
+      <div class="card"><h3>prompts to harness: shipped</h3><p>The absolute rules stopped being prose: settings-level denies, hooks, per-session tool allowlists. Deny rules verified to hold even under the permission-bypass flag.</p></div>
+      <div class="card"><h3>policy chokepoints: live</h3><p>Two functions, notify(...) and add_task(...), are now the only doors: lanes, daily budgets, and content-keyed repeat suppression on the send side; one gated entrance on the task side.</p></div>
+      <div class="card"><h3>email reconciler: in shadow</h3><p>Full pipeline, real data, real judgments, zero writes, and its first shadow passes are already surfacing real findings. Graduation is an evidence review, not a hunch.</p></div>
     </div>
-    <div class="term" style="margin-top: clamp(12px, 2vh, 22px);"><span class="t-head">$ git log --oneline | head -1  (2026-07-03)</span><span class="ok">SHIPPED wave 1:</span> gated creation wrapper &middot; notification quick wins + housekeeping digest &middot; executor sandbox &middot; deploy canary
-<span class="dim">NEXT UP:</span> the notification chokepoint &middot; the email reconciler</div>
+    <div class="term" style="margin-top: clamp(12px, 2vh, 22px);"><span class="t-head">$ git log --oneline  (2026-07-03, end of day)</span><span class="ok">SHIPPED:</span> all three waves &middot; PRs #25-#39 merged and deployed same-day &middot; suite 497 -&gt; <span class="ok">757 passing</span>
+<span class="ok">RUNNING:</span> notification chokepoint (lanes + budgets) &middot; email reconciler in shadow &middot; demotion report due Aug 1
+<span class="dim">NEXT UP:</span> activation season: the shadow-to-active decisions. construction is done; the last mile is the work</div>
   </div>
 </section>
 
-<!-- 14 · STEAL THESE -->
+<!-- 15 · STEAL THESE -->
 <section class="slide" data-title="steal-these">
   <div class="wrap">
     <p class="eyebrow">09 / closing</p>
@@ -505,6 +526,8 @@ deny rules <span class="ok">HOLD</span> even under bypass mode</div>
       <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">3</span><p><strong style="color: var(--paper);">Every automation ships with its own alarm.</strong> Quiet failure looks exactly like a healthy, peaceful system.</p></div>
       <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">4</span><p><strong style="color: var(--paper);">Asserted state drifts; verified state does not.</strong> Probe the world (Sent mail, the running branch) before acting on the record.</p></div>
       <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">5</span><p><strong style="color: var(--paper);">One gated entrance for state creation.</strong> Coverage, not cleverness, is what makes a policy real.</p></div>
+      <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">6</span><p><strong style="color: var(--paper);">Silent failure never leaves; it moves up an abstraction level.</strong> What you can improve is detection latency.</p></div>
+      <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">7</span><p><strong style="color: var(--paper);">Ledgers compound; features depreciate.</strong> Every feature in the graveyard depreciated from the day it shipped; every ledger grew more valuable every day it ran.</p></div>
     </div>
     <p class="sub">And when a rule truly matters, enforce it in the harness, not the prompt.</p>
     <p style="margin-top: clamp(14px, 2.4vh, 26px); font-size: clamp(1rem, 2.2vw, 1.5rem); font-weight: 700;"><span class="hl">github.com/justinmassa/ai-chief-of-staff</span></p>
@@ -521,7 +544,7 @@ deny rules <span class="ok">HOLD</span> even under bypass mode</div>
     <div class="progress"><div id="barfill"></div></div>
     <button id="next" aria-label="next slide">&rarr;</button>
   </div>
-  <span id="counter">01 / 14</span>
+  <span id="counter">01 / 15</span>
 </div>
 
 <script>
