@@ -134,7 +134,7 @@ flowchart TD
 Notes:
 
 - **The gate ranks its checks by survivability.** Deterministic IDs survive race conditions (two simultaneous creations collide on the same ID and one loses, correctly). Fuzzy matching catches restatements. The LLM matcher handles only the band where fuzzy similarity is genuinely ambiguous. Cheapest check first, smartest check last.
-- **Honesty note:** the gate became the *single* chokepoint by decree before it was one in fact. For its first month it guarded one of the eight creation paths, and duplicates walked through the other seven. War story 8 covers what that taught us; routing every path through one gated wrapper is the current wave of work.
+- **Honesty note:** the gate became the *single* chokepoint by decree before it was one in fact. For its first month it guarded one of the eight creation paths, and duplicates walked through the other seven. War story 8 covers what that taught us; as of 2026-07-03, every creation path routes through the single gated wrapper (shipped in Wave 1).
 - **The watchdog distinguishes questions from change requests.** Early on, any human comment on a task triggered full re-execution, which is how one email got drafted twice (war story 6). Now a model classifies the comment's intent: questions get answered in-thread; only an explicit change request re-fires the work.
 
 ## 5. Notification lanes
@@ -153,7 +153,7 @@ flowchart LR
 
 Notes:
 
-- **Status:** lanes 3, 4, and 5 exist today; the chokepoint, budgets, ledger, and lane 2 are designed and in-flight as of this writing. June ran at 7.5 messages/day; the lane model targets 2-4/day with more information delivered, not less, because today some findings vanish into an undrained buffer (war stories, honorable mentions).
+- **Status:** lanes 2 through 5 are live as of 2026-07-03; Wave 1 shipped the notification quick wins and the lane-2 morning housekeeping digest, which also drains the buffer some findings used to vanish into (war stories, honorable mentions). The chokepoint itself, with its budgets and content-keyed ledger, is next up. June ran at 7.5 messages/day; the lane model targets 2-4/day with more information delivered, not less.
 - **The interrupt bar is a prompt, not code.** "Is this worth interrupting a human right now" is one Sonnet call per candidate, with the criteria in an editable markdown file. Changing the bar is an edit, not a deploy. The gate fails closed: if the model call errors, the message is held, because a held email is recoverable and a sprayed inbox is not (war story 1).
 
 ## 6. The daily rhythm
