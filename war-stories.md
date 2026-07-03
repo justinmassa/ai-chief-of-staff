@@ -4,6 +4,8 @@ Eight production incidents from five and a half months of operation, told honest
 
 A theme worth noticing before the details: almost every incident here is some flavor of *a component failing in a way that did not look like failure*. Very little in this list is a model being dumb. Most of it is plumbing being silent.
 
+One more thing to know going in: these stories cluster in the later months of the system's life, and not because the early months were healthier. The early system failed constantly; it just could not *see* its own failures, so they produced quiet data loss instead of postmortems (its biggest early outage ran for two days before a human noticed, and no artifact of it survives beyond a fix commit). The stories concentrate exactly where detection got good enough to generate them. For the five-month arc that explains that shift, era by era, see [history.md](history.md).
+
 ---
 
 ## 1. The weekend the filter turned itself off

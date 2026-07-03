@@ -23,6 +23,10 @@ This repo documents a personal AI chief of staff that has been running in produc
 
 **The system should improve without deploys.** The behavior that changes most often lives in editable prompt files and accumulating response data, not in code. When the human dismisses or approves staged items, that response is logged; item types that earn consistent approval get promoted to higher autonomy on the evidence.
 
+## The arc
+
+The system did not arrive at this architecture; it crashed into it, across six distinct eras. A two-week big bang built faster than anyone could understand it (by week three the owner had lost the thread of his own system, and said so). March killed most of what January built, including a working feature that lost to a stack of paper post-it notes, and wrote the "constitution" the system still runs on. April decided who decides. May carried peak load with minimum tending, and quietly incubated every flood June had to fight. June turned the system's tools on itself, and July moved policy from nineteen scattered scripts into single chokepoints. Everything architectural designed before the constitution is dead; almost everything after is alive. The full story, with the graveyard table and the theses the evidence forced us to revise, is in [history.md](history.md).
+
 ## The numbers (~5.5 months in)
 
 | Metric | Value |
@@ -43,7 +47,8 @@ This repo documents a personal AI chief of staff that has been running in produc
 1. **[architecture.md](architecture.md)** - the two-machine topology, the core flows, the trust ladder, and the daily rhythm, as Mermaid diagrams.
 2. **[design-principles.md](design-principles.md)** - ten principles, each with the production incident that taught it.
 3. **[war-stories.md](war-stories.md)** - eight incidents in detail: what happened, root cause, the fix, the principle. The most useful file in the repo.
-4. **[evolution.md](evolution.md)** - where it goes next, and the things we deliberately did not build.
+4. **[history.md](history.md)** - five months in six eras: the arc, the graveyard of dead architectures, and the theses the evidence revised.
+5. **[evolution.md](evolution.md)** - where it goes next, and the things we deliberately did not build.
 
 ## Honest disclosures
 
