@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- ABOUTME: Single-file HTML slide deck: "Stafford: an AI chief of staff" for an AI hack party talk. -->
-<!-- ABOUTME: Keyboard nav (arrows/space/home/end, hash jumps). No external dependencies required; fonts degrade to system mono. -->
+<!-- ABOUTME: Single-file HTML slide deck: "Stafford: an AI chief of staff" for an AI hack party talk. Narrative rebuild, panel-reviewed copy, ~39 words/slide. -->
+<!-- ABOUTME: Keyboard nav (arrows/space/home/end, hash jumps, "n" toggles presenter notes). No external dependencies required; fonts degrade to system mono. -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -64,15 +64,6 @@ body::before {
 
 .wrap { width: min(1240px, 100%); margin: 0 auto; }
 
-.eyebrow {
-  color: var(--acc);
-  font-size: clamp(0.7rem, 1.2vw, 0.85rem);
-  font-weight: 700;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  margin: 0 0 18px;
-}
-
 h1 {
   font-size: clamp(2.6rem, 7vw, 5.6rem);
   font-weight: 700;
@@ -86,8 +77,10 @@ h2 {
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.01em;
-  margin: 0 0 20px;
+  margin: 0 0 clamp(18px, 3.4vh, 32px);
 }
+
+h2.soft { color: var(--muted); font-weight: 400; margin: 0 0 20px; }
 
 .sub {
   font-size: clamp(1rem, 1.8vw, 1.35rem);
@@ -97,8 +90,42 @@ h2 {
   max-width: 62ch;
 }
 
+.line {
+  font-size: clamp(1.05rem, 2.1vw, 1.55rem);
+  color: var(--paper);
+  line-height: 1.55;
+  margin: 0 0 clamp(14px, 2.8vh, 28px);
+  max-width: 70ch;
+}
+
+.lead {
+  font-size: clamp(1.05rem, 2.1vw, 1.5rem);
+  color: var(--paper);
+  line-height: 1.55;
+  margin: 0 0 clamp(12px, 2.2vh, 20px);
+  max-width: 70ch;
+}
+
+.verdict {
+  font-size: clamp(2.5rem, 6.6vw, 5.8rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  margin: clamp(18px, 3.6vh, 36px) 0;
+}
+
+.quote {
+  font-size: clamp(1.05rem, 2vw, 1.5rem);
+  color: var(--paper);
+  line-height: 1.55;
+  margin: clamp(16px, 3vh, 28px) 0 0;
+  max-width: 70ch;
+}
+
 .hl { background: var(--acc); color: var(--ink); padding: 0 0.28em; font-weight: 700; }
 .acc { color: var(--acc); }
+.ok { color: var(--acc); }
+.bad { color: #ff7a6b; }
 
 .cursor { display: inline-block; width: 0.55em; height: 0.95em; background: var(--acc); margin-left: 0.12em; animation: blink 1.05s steps(1) infinite; vertical-align: baseline; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -112,11 +139,7 @@ h2 {
   white-space: pre-wrap;
   overflow-x: auto;
 }
-
-.term .t-head { color: var(--faint); display: block; border-bottom: 1px solid var(--line); margin: -18px -22px 12px; padding: 8px 22px; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.85em; }
 .term .dim { color: var(--muted); }
-.term .bad { color: #ff7a6b; }
-.term .ok { color: var(--acc); }
 
 .lesson {
   margin-top: clamp(16px, 3vh, 30px);
@@ -124,28 +147,41 @@ h2 {
   color: var(--ink);
   padding: 16px 22px;
   font-weight: 700;
-  font-size: clamp(0.85rem, 1.7vw, 1.15rem);
-  line-height: 1.5;
+  font-size: clamp(0.95rem, 1.9vw, 1.35rem);
+  line-height: 1.45;
 }
-.lesson .tag { letter-spacing: 0.24em; font-size: 0.72em; display: block; margin-bottom: 6px; }
+
+.lesson.callback {
+  font-size: clamp(1.9rem, 5vw, 4.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  padding: clamp(18px, 3vh, 30px) clamp(20px, 2.6vw, 30px);
+}
 
 .grid { display: grid; gap: clamp(10px, 1.6vw, 20px); }
-.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .card {
   border: 1px solid var(--line);
   background: var(--ink-panel);
   padding: clamp(14px, 2vw, 24px);
 }
-.card h3 { margin: 0 0 10px; font-size: clamp(0.9rem, 1.6vw, 1.1rem); color: var(--acc); font-weight: 700; letter-spacing: 0.04em; }
-.card p { margin: 0; color: var(--muted); font-size: clamp(0.78rem, 1.35vw, 0.98rem); line-height: 1.6; }
-
-.metric { border: 1px solid var(--line); background: var(--ink-panel); padding: clamp(14px, 2vw, 24px); }
-.metric .n { font-size: clamp(1.9rem, 4.2vw, 3.4rem); font-weight: 700; color: var(--acc); line-height: 1; letter-spacing: -0.02em; }
-.metric .l { margin-top: 10px; color: var(--muted); font-size: clamp(0.72rem, 1.25vw, 0.92rem); line-height: 1.45; }
+.card.row { display: flex; gap: 18px; align-items: baseline; }
+.card.row .num { color: var(--acc); font-weight: 700; font-size: 1.1em; }
+.card.row p { margin: 0; color: var(--paper); font-size: clamp(0.85rem, 1.6vw, 1.1rem); line-height: 1.55; }
 
 .foot { margin-top: clamp(16px, 3vh, 28px); color: var(--faint); font-size: clamp(0.72rem, 1.25vw, 0.92rem); line-height: 1.6; }
+
+.note {
+  display: none;
+  margin-top: clamp(14px, 2.6vh, 26px);
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  color: var(--faint);
+  font-size: clamp(0.7rem, 1.1vw, 0.85rem);
+  line-height: 1.6;
+  max-width: 72ch;
+}
+body.show-notes .note { display: block; }
 
 .frame-top {
   position: fixed; top: 0; left: 0; right: 0; z-index: 5;
@@ -177,7 +213,6 @@ h2 {
 .progress > div { height: 100%; background: var(--acc); width: 0%; transition: width 0.3s ease; }
 
 @media (max-width: 760px) {
-  .cols-2, .cols-3 { grid-template-columns: 1fr; }
   .slide { justify-content: flex-start; padding-top: 64px; overflow-y: auto; }
 }
 
@@ -193,7 +228,7 @@ h2 {
 
 <div class="frame-top">
   <span>stafford <span class="dot">//</span> ai chief of staff</span>
-  <span id="topcount">01 / 15</span>
+  <span id="topcount">01 / 14</span>
 </div>
 
 <main id="deck">
@@ -201,350 +236,185 @@ h2 {
 <!-- 1 · TITLE -->
 <section class="slide" data-title="title">
   <div class="wrap">
-    <p class="eyebrow">$ whoami</p>
     <h1>STAFFORD<span class="cursor"></span></h1>
-    <h2 style="color: var(--muted); font-weight: 400;">an AI chief of staff</h2>
+    <h2 class="soft">an AI chief of staff</h2>
     <p class="sub" style="margin-top: 10px;"><span class="hl">Claude Code in a trench coat</span></p>
-    <p class="foot" style="margin-top: 48px;">Justin Massa &middot; AI Hack Party &middot; July 2026<br />15 slides &middot; 9 production incidents &middot; 0 emails ever sent without a human</p>
+    <p class="foot" style="margin-top: 48px;">Justin Massa &middot; July 2026<br />14 slides &middot; five months &middot; one bug</p>
+    <p class="note">It runs my work life: Python, cron, and one very patient LLM.</p>
   </div>
 </section>
 
-<!-- 2 · THE PROBLEM -->
-<section class="slide" data-title="problem">
+<!-- 2 · THE VERDICT -->
+<section class="slide" data-title="verdict">
   <div class="wrap">
-    <p class="eyebrow">01 / the problem</p>
-    <h2>Two partners. One consulting firm.<br />Zero leverage on attention.</h2>
-    <div class="term"><span class="t-head">$ top -o pain</span><span class="dim">PID   PROBLEM        STATE      NOTES</span>
-001   calendar       <span class="bad">thrash</span>     back-to-back calls, context switch every 30 min
-002   transcripts    <span class="bad">unread</span>     every meeting recorded and transcribed, read exactly once, by nobody
-003   inbox          <span class="bad">leaking</span>    never sleeps; every unread pings the same two brains
-004   follow-ups     <span class="bad">dropped</span>    the call went great; the promises evaporated by Thursday</div>
-    <p class="foot">Hiring a human chief of staff: expensive.<br />Building one out of Python, launchd, and a CLI you already pay for: <span class="acc">educational.</span></p>
+    <h2>Five months. One bug.</h2>
+    <p class="lead">Every failure we ever shipped was the same failure:<br />the system not checking its own work.</p>
+    <p class="verdict">Silent failure doesn't die. <span class="acc">It gets promoted.</span></p>
+    <p class="sub">One bug, many disguises. Here's the evidence.</p>
+    <p class="note">I spent five months learning that sentence. You're getting it in five minutes.</p>
   </div>
 </section>
 
-<!-- 3 · THE NUMBERS -->
+<!-- 3 · WHAT IT IS -->
+<section class="slide" data-title="what-it-is">
+  <div class="wrap">
+    <h2>Meetings in. Follow-through out.</h2>
+    <p class="line">Transcripts land in a folder. It files notes, lines up follow-ups, drafts emails.</p>
+    <p class="line">A pile of Python on two machines. Every judgment call is one LLM subprocess.</p>
+    <p class="line"><span class="acc">I always hold the send button.</span></p>
+    <p class="note">It drafts email but it's never sent one; sending is a human act, and that rule has survived everything.</p>
+  </div>
+</section>
+
+<!-- 4 · NUMBERS -->
 <section class="slide" data-title="numbers">
   <div class="wrap">
-    <p class="eyebrow">02 / the numbers</p>
-    <h2>5.5 months in production</h2>
-    <div class="grid cols-3">
-      <div class="metric"><div class="n">~34k</div><div class="l">lines of Python, tests included</div></div>
-      <div class="metric"><div class="n">87</div><div class="l">scripts, orchestrated by launchd</div></div>
-      <div class="metric"><div class="n">21+4</div><div class="l">scheduled jobs on the laptop, plus 4 on a Mac Mini</div></div>
-      <div class="metric"><div class="n">756</div><div class="l">meeting transcripts processed</div></div>
-      <div class="metric"><div class="n">969</div><div class="l">tasks through the graph (809 done)</div></div>
-      <div class="metric"><div class="n">757</div><div class="l">tests passing at day's end (dawn: 497, four of them chronically failing)</div></div>
-    </div>
-    <p class="foot">Also: 702 commits &middot; 1,350 chat messages, every one logged &middot; marginal LLM cost <span class="acc">$0</span> (subscription CLI, zero API-key paths)<br />The freshest of those numbers are hours old: PRs #25-#39 were analyzed, built, deployed, and verified <span class="acc">in one day</span> (this one), by the system's own assistant</p>
+    <h2>Five months in production</h2>
+    <p class="line">34,000 lines of Python. 756 meetings processed. 969 tasks.</p>
+    <p class="line">Marginal LLM cost: <span class="acc">$0</span>. Flat-rate subscription, zero API keys.</p>
+    <p class="line">One task ran <span class="acc">113 times</span>. Nobody asked it to.</p>
+    <p class="line">Tests through April: nearly none. Tests now: <span class="acc">757</span>.</p>
+    <p class="note">The top half is bragging, the bottom half is confession. And the 113? Our task runner's evil twin; we unplugged it.</p>
   </div>
 </section>
 
-<!-- 4 · SIX ERAS -->
+<!-- 5 · SIX ERAS -->
 <section class="slide" data-title="six-eras">
   <div class="wrap">
-    <p class="eyebrow">03 / the arc</p>
-    <h2>Six eras in five months</h2>
-    <div class="grid cols-3" style="margin-bottom: clamp(12px, 2vh, 22px);">
-      <div class="card"><h3>0 &middot; the big bang</h3><p>192 commits in the first 14 days. A system built much faster than it was understood.</p></div>
-      <div class="card"><h3>1 &middot; kill it until it fits</h3><p>March: peak noise, biggest deletion wave. A working feature loses to paper post-its. The constitution gets written.</p></div>
-      <div class="card"><h3>2 &middot; deciding who decides</h3><p>April: the trust ladder, the first attention contract, the watchdog. Nearly all of it still standing.</p></div>
-      <div class="card"><h3>3 &middot; peak load, minimum tending</h3><p>May: usage peaks while commits hit their floor. It becomes infrastructure, and quietly incubates June's floods.</p></div>
-      <div class="card"><h3>4 &middot; the tools turn on themselves</h3><p>June: the reliability program. The new noise is made by the reliability machinery itself.</p></div>
-      <div class="card"><h3>5 &middot; policy centralization</h3><p>July: one door for tasks, one for notifications, one deploy canary. Policy moves from the many to the one.</p></div>
-    </div>
-    <div class="lesson"><span class="tag">ERA 0 PUNCHLINE &middot; THE OWNER, WEEK 3, VERBATIM</span>"TBH, I am not fully aware of the commitments v. transcript processor v to do system... I am not quite sure how to advise you here." The system had outgrown its owner's mental model in 21 days. Everything since is the story of winning it back.</div>
+    <h2>Five months, six eras</h2>
+    <div class="term"><span class="dim">jan</span>   192 commits, 14 days
+<span class="dim">mar</span>   killed most of it
+<span class="dim">apr</span>   decided who decides
+<span class="dim">may</span>   peak load, minimum tending
+<span class="dim">jun</span>   tools turned on themselves
+<span class="dim">jul</span>   one door where there were eight</div>
+    <p class="quote">me, to my own bot, week three: "I am not quite sure how to advise you here."</p>
+    <p class="note">Twenty-one days in, I couldn't hold my own system in my head anymore. Everything after is the story of winning that back.</p>
   </div>
 </section>
 
-<!-- 5 · PHILOSOPHY -->
-<section class="slide" data-title="philosophy">
+<!-- 6 · THE GREAT DELETION -->
+<section class="slide" data-title="great-deletion">
   <div class="wrap">
-    <p class="eyebrow">04 / philosophy</p>
-    <h2>Code for structure. AI for intelligence.</h2>
-    <div class="term" style="margin-bottom: clamp(12px, 2vh, 22px);"><span class="dim">$ cat architecture | wc -l</span>
-ledger + LLM + skills + markdown = <span class="ok">Claude Code in a trench coat</span></div>
-    <div class="grid cols-3">
-      <div class="card"><h3>boring on purpose</h3><p>Python, launchd, SQLite, JSON state files: watchers, schedules, ledgers, dedup, retries, alarms. No agent framework. No vector DB. No queue infra.</p></div>
-      <div class="card"><h3>every judgment is one subprocess</h3><p>Classify this transcript. Gate this email. Draft this reply. Match these tasks. Each one is a claude --print call: Opus for synthesis, Sonnet for judgment, Haiku for volume.</p></div>
-      <div class="card"><h3>improves without deploys</h3><p>The behavior that changes most lives in editable prompt files plus logged human responses, not in code. Changing the interrupt bar is an edit, not a release.</p></div>
-    </div>
-    <p class="foot">The metric is not how much it does. It is whether one human sees <span class="acc">fewer, better things</span>. Human attention is the scarce resource; most of the hard engineering exists to defend it from the system's own enthusiasm.</p>
+    <h2>We deleted a feature that worked</h2>
+    <p class="line">It pulled action items out of every meeting.</p>
+    <p class="line">The post-it stack on my desk beat it.</p>
+    <div class="lesson">It worked. Nobody checked whether it was WINNING.</div>
+    <p class="note">The code was never the problem; we drew the human-machine line in the wrong place. Deleting working features turned out to be our most stable design decision.</p>
   </div>
 </section>
 
-<!-- 6 · ARCHITECTURE -->
-<section class="slide" data-title="architecture">
-  <div class="wrap">
-    <p class="eyebrow">05 / architecture</p>
-    <h2>Two machines, one trench coat</h2>
-    <svg viewBox="0 0 1160 470" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto; display: block;" font-family="Roboto Mono, ui-monospace, Menlo, monospace">
-      <!-- external services row -->
-      <g stroke="rgba(244,244,240,0.16)" fill="#242423">
-        <rect x="60" y="16" width="240" height="52" />
-        <rect x="460" y="16" width="240" height="52" />
-        <rect x="860" y="16" width="240" height="52" />
-      </g>
-      <text x="180" y="40" fill="#F4F4F0" font-size="15" text-anchor="middle">Google Chat</text>
-      <text x="180" y="58" fill="rgba(244,244,240,0.5)" font-size="11" text-anchor="middle">both bots live here</text>
-      <text x="580" y="40" fill="#F4F4F0" font-size="15" text-anchor="middle">Google Drive</text>
-      <text x="580" y="58" fill="rgba(244,244,240,0.5)" font-size="11" text-anchor="middle">synced to local disk</text>
-      <text x="980" y="40" fill="#F4F4F0" font-size="15" text-anchor="middle">Gmail + Calendar</text>
-      <text x="980" y="58" fill="rgba(244,244,240,0.5)" font-size="11" text-anchor="middle">via a Workspace CLI</text>
-      <!-- connectors down -->
-      <g stroke="rgba(244,244,240,0.35)" stroke-dasharray="4 4">
-        <line x1="180" y1="68" x2="180" y2="118" />
-        <line x1="580" y1="68" x2="440" y2="118" />
-        <line x1="980" y1="68" x2="700" y2="150" />
-        <line x1="240" y1="68" x2="820" y2="118" />
-      </g>
-      <!-- laptop box -->
-      <rect x="60" y="118" width="500" height="232" fill="none" stroke="#E0F61F" stroke-width="1.5" />
-      <text x="76" y="144" fill="#E0F61F" font-size="14" letter-spacing="3">LAPTOP</text>
-      <text x="544" y="144" fill="rgba(244,244,240,0.5)" font-size="11" text-anchor="end">lives with the human</text>
-      <g fill="#242423" stroke="rgba(244,244,240,0.16)">
-        <rect x="76" y="158" width="228" height="40" />
-        <rect x="316" y="158" width="228" height="40" />
-        <rect x="76" y="206" width="228" height="40" />
-        <rect x="316" y="206" width="228" height="40" />
-        <rect x="76" y="254" width="468" height="40" />
-      </g>
-      <g fill="#F4F4F0" font-size="12.5">
-        <text x="88" y="175">transcript watcher</text>
-        <text x="328" y="175">chat bot: Stafford</text>
-        <text x="88" y="223">desk dashboard</text>
-        <text x="328" y="223">17 scheduled jobs</text>
-        <text x="88" y="271">webhook stub: returns 200 so chat never shows the bot as dead</text>
-      </g>
-      <g fill="rgba(244,244,240,0.5)" font-size="10.5">
-        <text x="88" y="190">always-on daemon, ~30s pickup</text>
-        <text x="328" y="190">polls every 2 seconds</text>
-        <text x="88" y="238">local web UI: Go / Done / Dismiss</text>
-        <text x="328" y="238">launchd timers</text>
-        <text x="88" y="286">load-bearing comedy: it has outlived three generations of the system</text>
-      </g>
-      <text x="76" y="330" fill="rgba(244,244,240,0.55)" font-size="11.5">everything that reads the human's world runs here</text>
-      <!-- tailscale link -->
-      <line x1="560" y1="234" x2="660" y2="234" stroke="#E0F61F" stroke-width="1.5" stroke-dasharray="6 5" />
-      <text x="610" y="222" fill="#E0F61F" font-size="11" text-anchor="middle">tailscale</text>
-      <!-- mini box -->
-      <rect x="660" y="118" width="440" height="232" fill="none" stroke="rgba(244,244,240,0.45)" stroke-width="1.5" />
-      <text x="676" y="144" fill="#F4F4F0" font-size="14" letter-spacing="3">MAC MINI</text>
-      <text x="1084" y="144" fill="rgba(244,244,240,0.5)" font-size="11" text-anchor="end">always on</text>
-      <g fill="#242423" stroke="rgba(244,244,240,0.16)">
-        <rect x="676" y="158" width="408" height="46" />
-        <rect x="676" y="212" width="408" height="46" />
-        <rect x="676" y="266" width="408" height="46" />
-      </g>
-      <g fill="#F4F4F0" font-size="12.5">
-        <text x="688" y="177">the Librarian: sandboxed knowledge-vault bot</text>
-        <text x="688" y="231">homegrown CRM + agent BBS</text>
-        <text x="688" y="285">biweekly cross-client intelligence report</text>
-      </g>
-      <g fill="rgba(244,244,240,0.5)" font-size="10.5">
-        <text x="688" y="192">read-only allowlist, no bypass flag, own identity</text>
-        <text x="688" y="246">HTTP API, system of record</text>
-        <text x="688" y="300">the heavy Opus run, off the laptop</text>
-      </g>
-      <text x="676" y="330" fill="rgba(244,244,240,0.55)" font-size="11.5">nothing here depends on a laptop lid being open</text>
-      <!-- claude bar -->
-      <g>
-        <line x1="310" y1="350" x2="310" y2="396" stroke="#E0F61F" stroke-width="1.5" />
-        <line x1="880" y1="350" x2="880" y2="396" stroke="#E0F61F" stroke-width="1.5" />
-      </g>
-      <rect x="60" y="396" width="1040" height="54" fill="#E0F61F" />
-      <text x="580" y="420" fill="#1D1D1C" font-size="15" font-weight="700" text-anchor="middle">claude --print</text>
-      <text x="580" y="438" fill="#1D1D1C" font-size="11.5" text-anchor="middle">every LLM call in the system: Opus / Sonnet / Haiku, subscription auth, zero API keys</text>
-    </svg>
-  </div>
-</section>
-
-<!-- 7 · TRUST LADDER -->
+<!-- 7 · THE TRUST LADDER -->
 <section class="slide" data-title="trust-ladder">
   <div class="wrap">
-    <p class="eyebrow">06 / the trust ladder</p>
-    <h2>Every staged item gets a permission level</h2>
-    <div class="grid cols-2" style="align-items: start;">
-      <div class="grid" style="gap: 10px;">
-        <div class="card" style="border-left: 4px solid var(--acc);"><h3>auto-execute</h3><p>Internal and reversible. Client-notes updates are forced here by code, not by the model's mood.</p></div>
-        <div class="card" style="border-left: 4px solid var(--acc);"><h3>auto-draft</h3><p>External but reversible: compose to Gmail Drafts. A human sends, or doesn't. Never both.</p></div>
-        <div class="card" style="border-left: 4px solid rgba(244,244,240,0.4);"><h3>approve</h3><p>Waits for the dashboard Go button. Proposals are pinned here forever; a proposal is a price quote, and no model sends those alone.</p></div>
-        <div class="card" style="border-left: 4px solid rgba(244,244,240,0.2);"><h3>suppress</h3><p>Vague, no audience, no deadline. Never becomes a task at all. Silence is a feature.</p></div>
-      </div>
-      <div>
-        <div class="term"><span class="t-head">earned autonomy</span><span class="dim">tier changes are bought with logged
-evidence, not optimism</span>
-
-<span class="ok">PROMOTED</span>  client-notes updates
-          45 approvals / 5 dismissals
-          0 corrections -&gt; self-closing
-
-<span class="bad">DEMOTED</span>   proposal drafting
-          staged 7, dismissed 7
-          0-for-7 -&gt; out of staging
-
-734 human responses logged so far</div>
-        <p class="foot">The LLM proposes a tier. Deterministic rules override it.<br />The safety net is <span class="acc">code, not vibes</span>.</p>
-      </div>
-    </div>
+    <h2>Autonomy is earned with receipts</h2>
+    <p class="line">Four rungs: do it, draft it, ask first, stay silent.</p>
+    <p class="line"><span class="ok">Promoted:</span> filing client notes, after 45 approvals and zero corrections.</p>
+    <p class="line"><span class="bad">Demoted:</span> proposal drafting. It went 0 for 7.</p>
+    <p class="note">Trust moved along one line the whole five months: the machine earned autonomy wherever it verified reality, and lost it wherever it guessed.</p>
   </div>
 </section>
 
-<!-- 8 · WAR STORY 1 -->
-<section class="slide" data-title="war-story-1">
+<!-- 8 · WAR STORY: THE FILTER -->
+<section class="slide" data-title="the-filter">
   <div class="wrap">
-    <p class="eyebrow">war story 01 / the fail-open flood</p>
     <h2>The weekend the filter turned itself off</h2>
-    <div class="term"><span class="t-head">incident log</span><span class="dim">FRI 19:04</span>  the shared CLI auth expires. nobody notices.
-<span class="dim">FRI-SUN  </span>  every "worth interrupting a human?" call returns <span class="bad">401</span>
-<span class="dim">         </span>  the gate's error handler: on any failure, <span class="bad">SURFACE</span>
-<span class="dim">MON 07:12</span>  a partner's out-of-office auto-reply pings the phone
-<span class="dim">MON 07:13</span>  a project-tool notification. then routine client mail.
-<span class="dim">MON 07:14</span>  the whole inbox is spraying into chat. the filter's outage
-<span class="dim">         </span>  is indistinguishable from the filter never existing.</div>
-    <p class="sub" style="margin-top: 14px;">A dead login silently turned the filter into a pass-through, and it read as annoyance, not breakage. Nothing in the system knew the gate was down.</p>
-    <div class="lesson"><span class="tag">LESSON</span>Decide what failure means BEFORE it fails. A held email is recoverable; a sprayed channel is not. The gate now fails closed, pages exactly once when it is down, and a daily auth canary does one real round trip so a dead login can never be quiet again.</div>
+    <div class="term"><span class="dim">fri 19:04</span>   login expires. nobody notices
+<span class="dim">all wknd </span>   every "worth interrupting?" call errors out
+<span class="dim">         </span>   the error handler's default: <span class="bad">let it through</span>
+<span class="dim">mon 07:12</span>   the entire inbox sprays into chat</div>
+    <div class="lesson">Decide what failure means before it fails. Now it fails closed. Held beats sprayed.</div>
+    <p class="note">A held email just sits in the inbox; a sprayed channel can't be un-sprayed. And a dead filter looks exactly like no filter.</p>
   </div>
 </section>
 
-<!-- 9 · WAR STORY 2 -->
-<section class="slide" data-title="war-story-2">
+<!-- 9 · WAR STORY: THE CLONE FACTORY -->
+<section class="slide" data-title="clone-factory">
   <div class="wrap">
-    <p class="eyebrow">war story 02 / the clone factory</p>
-    <h2>One email became six tasks</h2>
-    <div class="term"><span class="t-head">incident log</span><span class="dim">03:00 nightly</span>  reconciler matches recordings against the ledger by raw title
-<span class="dim">             </span>  one path saved "a/b" as "a b", the other as "a-b"
-<span class="dim">             </span>  no match -&gt; judged <span class="bad">orphan</span> -&gt; re-fetched -&gt; re-processed. every night.
-<span class="dim">x2 weeks     </span>  the same meetings re-debriefed, ~8 clones per night
-<span class="dim">meanwhile    </span>  the dedup gate guarded 1 of 8 task-creation paths;
-<span class="dim">             </span>  duplicates walked through the other 7
-<span class="dim">RESULT       </span>  desk: 30 open tasks -&gt; <span class="bad">94</span>. one client email -&gt; six tasks,
-<span class="dim">             </span>  titles differing only in "$4K" vs "$4,000"</div>
-    <p class="sub" style="margin-top: 14px;">The gate was good. The coverage was the bug. Two identical tasks were once created 39 seconds apart through an ungated door.</p>
-    <div class="lesson"><span class="tag">LESSON</span>One gated entrance for state creation. A gate most writers bypass is decoration: route every path through a single gated wrapper, and dedup stops being a per-path feature and becomes a property of the system.</div>
+    <h2>The nightly clone factory</h2>
+    <div class="term"><span class="dim">3am</span>    match recordings against the processed list by exact title
+       one path saved "a/b" as "a b". the other: "a-b"
+       no match: orphan. re-fetch, re-process, nightly. tasks: <span class="bad">30 to 94</span>
+       and the dedup gate? guarding one of eight doors</div>
+    <div class="lesson">Exact-match strings are time bombs.</div>
+    <p class="note">One slash in a filename tripled my to-do list, which is just bananas. The fix: a fetched-once log (each recording grabbed once, ever) and a gate on all eight doors.</p>
   </div>
 </section>
 
-<!-- 10 · WAR STORY 3 -->
-<section class="slide" data-title="war-story-3">
+<!-- 10 · WAR STORY: THE TOWN CRIER -->
+<section class="slide" data-title="town-crier">
   <div class="wrap">
-    <p class="eyebrow">war story 03 / the broken record</p>
     <h2>Twelve orphans, announced sixty-three times</h2>
-    <div class="grid cols-3" style="margin-bottom: clamp(12px, 2vh, 22px);">
-      <div class="metric"><div class="n">12</div><div class="l">unresolved recordings needing one routing decision each</div></div>
-      <div class="metric"><div class="n">63</div><div class="l">announcements of those 12, in a single month</div></div>
-      <div class="metric"><div class="n">7x</div><div class="l">four of them were each announced seven times</div></div>
-    </div>
-    <p class="sub">The fetch side had a ledger: each recording auto-fetched at most once, ever. The notify side had no memory at all, so every nightly run re-listed everything still unresolved. Every message was individually true. The sum was spam, and spam trains the reader to skim, which taxes every other message in the channel.</p>
-    <div class="lesson"><span class="tag">LESSON</span>Notify-once ledgers: systems must remember what they already said. Key the ledger on what the message is about, not its text; reworded repeats are still repeats. Announce once, digest "still open, day N", escalate once at day seven.</div>
+    <p class="line">Twelve stuck recordings, each waiting on one decision.</p>
+    <p class="line">The nightly job re-announced them. And re-announced them.</p>
+    <p class="line">Every message was true. The sum was spam.</p>
+    <div class="lesson">The job had no memory of what it already said.</div>
+    <p class="note">Four of them got announced seven times each. The fix: announce once, escalate once at day seven, otherwise silence.</p>
   </div>
 </section>
 
-<!-- 11 · WAR STORY 4 -->
-<section class="slide" data-title="war-story-4">
+<!-- 11 · WHAT ACTUALLY IMPROVED -->
+<section class="slide" data-title="what-improved">
   <div class="wrap">
-    <p class="eyebrow">war story 04 / deploy drift</p>
-    <h2>Merged is not deployed</h2>
-    <div class="term"><span class="t-head">incident log</span>the fail-closed gate fix:  written <span class="ok">[x]</span>  tested <span class="ok">[x]</span>  reviewed <span class="ok">[x]</span>  merged <span class="ok">[x]</span>
-production:                running a <span class="bad">stale side branch</span> the whole time
-the flood it prevented:    <span class="bad">happened anyway</span>
-live folder on the wrong branch:  3 times in one month
-the third time was benign  <span class="dim">(which is not the same as safe)</span></div>
-    <p class="sub" style="margin-top: 14px;">The jobs run from a working folder that launchd points at. Every fix merged after the folder got parked was silently not-live: documented behavior and actual behavior diverged with zero signal. Tests cannot catch this class; they pass beautifully on the branch that is not running.</p>
-    <div class="lesson"><span class="tag">LESSON</span>Asserted state drifts; verified state does not. An hourly canary now compares the running folder's HEAD against origin/main and alarms on divergence. The canary rides the heartbeat, so the checker is itself checked.</div>
+    <h2>The failures never got rarer</h2>
+    <p class="verdict" style="font-size: clamp(1.7rem, 4vw, 3.2rem); margin: 0 0 clamp(16px, 3vh, 30px);">The confessions got faster.</p>
+    <p class="line"><span class="acc">March:</span> an outage ran two days unnoticed.</p>
+    <p class="line"><span class="acc">June:</span> diagnosed the same weekend.</p>
+    <p class="line"><span class="acc">July:</span> caught the same minute.</p>
+    <p class="note">Detection latency is the only metric that improved five months straight, and it's the one I'd optimize from day one.</p>
   </div>
 </section>
 
-<!-- 12 · WAR STORY 5 -->
-<section class="slide" data-title="war-story-5">
+<!-- 12 · ONE MORE THING -->
+<section class="slide" data-title="one-more-thing">
   <div class="wrap">
-    <p class="eyebrow">war story 05 / the recursive proof</p>
-    <h2>The retro that proved its own thesis, live</h2>
-    <div class="term"><span class="t-head">incident log</span><span class="dim">T+0      </span>  the five-month retro is written. core finding: silent failure
-<span class="dim">         </span>  never leaves; it <span class="ok">moves up an abstraction level</span>
-<span class="dim">T+minutes</span>  deploying the day's final fixes, the agent-setup script runs.
-<span class="dim">         </span>  a plist symlinked into the repo back in March makes cp error:
-<span class="dim">         </span>  <span class="bad">"identical files"</span>. set -e kills the script mid-loop,
-<span class="dim">         </span>  AFTER the pass that unloaded every agent
-<span class="dim">RESULT   </span>  half of production silently <span class="bad">OFF</span>: the chat bot, the transcript
-<span class="dim">         </span>  watcher, the dashboard. nothing looked broken.
-<span class="dim">CAUGHT   </span>  only because the deploy routine <span class="ok">checks the services directly</span>
-<span class="dim">         </span>  instead of trusting exit codes</div>
-    <p class="sub" style="margin-top: 14px;">The fix: each service now gets its own unload-install-reload cycle (no fleet-wide dark window), per-service error isolation, symlink-aware copying, and a stray-plist warning for anything installed that the repo does not know about. That warning immediately flagged six relic agents from retired systems, still installed months after their systems died, including a one-shot job from April 2nd scheduled to fire a stale prompt once a year.</p>
-    <div class="lesson"><span class="tag">LESSON</span>Your deploy tooling is part of production. Verify services, not exit codes. The thesis demonstrated itself minutes after being written: the failure was silent, it lived one level above the code, and only a direct check of reality caught it.</div>
+    <h2>One more thing</h2>
+    <p class="lead">We wrote it down: "silent failure moves up a level." Minutes later:</p>
+    <div class="term"><span class="dim">deploy</span>   hits a symlink from March
+<span class="dim">set -e</span>   kills it after the unload-everything step
+<span class="dim">result</span>   <span class="bad">half of production off. nothing looked broken</span>
+<span class="dim">caught</span>   <span class="ok">same minute.</span> checked the services themselves, not the deploy's word for it</div>
+    <div class="lesson callback">The bug read the retro and applied for a promotion.</div>
+    <p class="note">(slow down here, let the log breathe) We'd JUST written it down. This is the most Columbo thing that's ever happened to me.</p>
   </div>
 </section>
 
-<!-- 13 · SECURITY -->
-<section class="slide" data-title="security">
-  <div class="wrap">
-    <p class="eyebrow">07 / security</p>
-    <h2>Prompt injection is real when agents read strangers' words</h2>
-    <div class="grid cols-2" style="align-items: start;">
-      <div class="grid" style="gap: 10px;">
-        <div class="card"><h3>the exposure</h3><p>The system reads email bodies, meeting transcripts, and vendor filenames all day: text written by people you did not hire, fed to sessions that hold tools.</p></div>
-        <div class="card"><h3>the audit finding</h3><p>The absolute rule ("drafts only, never send") lived in an instructions file. Headless sessions launch with settings sources stripped for speed, so the sessions most likely to be told "just send it" never loaded the file. The wall existed only where nobody was standing.</p></div>
-      </div>
-      <div class="grid" style="gap: 10px;">
-        <div class="card" style="border-left: 4px solid var(--acc);"><h3>the fix</h3><p>Deny rules at the harness: settings-level denies on send/reply/forward in every automated session, tool allowlists per session type, untrusted text fenced as data. Classification calls that read strangers' words run with all tools disabled, so an injected transcript has nothing to inject into.</p></div>
-        <div class="term"><span class="t-head">verified, not assumed</span>headless sessions must run with the
-permission-bypass flag (nobody is
-there to click approve)
-
-tested directly:
-deny rules <span class="ok">HOLD</span> even under bypass mode</div>
-      </div>
-    </div>
-    <p class="foot">A rule in the prompt is a request. A rule in the harness is a <span class="acc">guarantee</span>. Ask of every safety rule: which layer enforces this if the model ignores it?</p>
-  </div>
-</section>
-
-<!-- 14 · WHAT'S NEXT -->
-<section class="slide" data-title="whats-next">
-  <div class="wrap">
-    <p class="eyebrow">08 / what's next</p>
-    <h2>One door where there used to be eight</h2>
-    <div class="grid cols-3">
-      <div class="card"><h3>prompts to harness: shipped</h3><p>The absolute rules stopped being prose: settings-level denies, hooks, per-session tool allowlists. Deny rules verified to hold even under the permission-bypass flag.</p></div>
-      <div class="card"><h3>policy chokepoints: live</h3><p>Two functions, notify(...) and add_task(...), are now the only doors: lanes, daily budgets, and content-keyed repeat suppression on the send side; one gated entrance on the task side.</p></div>
-      <div class="card"><h3>email reconciler: in shadow</h3><p>Full pipeline, real data, real judgments, zero writes, and its first shadow passes are already surfacing real findings. Graduation is an evidence review, not a hunch.</p></div>
-    </div>
-    <div class="term" style="margin-top: clamp(12px, 2vh, 22px);"><span class="t-head">$ git log --oneline  (2026-07-03, end of day)</span><span class="ok">SHIPPED:</span> all three waves &middot; PRs #25-#39 merged and deployed same-day &middot; suite 497 -&gt; <span class="ok">757 passing</span>
-<span class="ok">RUNNING:</span> notification chokepoint (lanes + budgets) &middot; email reconciler in shadow &middot; demotion report due Aug 1
-<span class="dim">NEXT UP:</span> activation season: the shadow-to-active decisions. construction is done; the last mile is the work</div>
-  </div>
-</section>
-
-<!-- 15 · STEAL THESE -->
+<!-- 13 · STEAL THESE -->
 <section class="slide" data-title="steal-these">
   <div class="wrap">
-    <p class="eyebrow">09 / closing</p>
     <h2>Steal these</h2>
-    <div class="grid" style="gap: 10px; margin-bottom: clamp(14px, 2.4vh, 26px);">
-      <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">1</span><p><strong style="color: var(--paper);">Autonomy is earned, not granted.</strong> Promote on logged evidence (45 approvals, 0 corrections); demote on it too (0-for-7).</p></div>
-      <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">2</span><p><strong style="color: var(--paper);">Fail open or fail closed is a decision, priced by what the failure costs.</strong> Held is recoverable; sprayed is not.</p></div>
-      <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">3</span><p><strong style="color: var(--paper);">Every automation ships with its own alarm.</strong> Quiet failure looks exactly like a healthy, peaceful system.</p></div>
-      <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">4</span><p><strong style="color: var(--paper);">Asserted state drifts; verified state does not.</strong> Probe the world (Sent mail, the running branch) before acting on the record.</p></div>
-      <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">5</span><p><strong style="color: var(--paper);">One gated entrance for state creation.</strong> Coverage, not cleverness, is what makes a policy real.</p></div>
-      <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">6</span><p><strong style="color: var(--paper);">Silent failure never leaves; it moves up an abstraction level.</strong> What you can improve is detection latency.</p></div>
-      <div class="card" style="display: flex; gap: 18px; align-items: baseline;"><span class="acc" style="font-weight: 700; font-size: 1.1em;">7</span><p><strong style="color: var(--paper);">Ledgers compound; features depreciate.</strong> Every feature in the graveyard depreciated from the day it shipped; every ledger grew more valuable every day it ran.</p></div>
+    <div class="grid" style="gap: 10px;">
+      <div class="card row"><span class="num">1</span><p>Every automation ships with its own alarm.</p></div>
+      <div class="card row"><span class="num">2</span><p>Decide what failure means before it fails.</p></div>
+      <div class="card row"><span class="num">3</span><p>Asserted state drifts. Verified state doesn't. Probe the world.</p></div>
+      <div class="card row"><span class="num">4</span><p>A rule in the prompt is a request. A rule in the harness is a guarantee.</p></div>
+      <div class="card row"><span class="num">5</span><p>Merged is not deployed. Tests pass on the branch that isn't running.</p></div>
     </div>
-    <p class="sub">And when a rule truly matters, enforce it in the harness, not the prompt.</p>
-    <p style="margin-top: clamp(14px, 2.4vh, 26px); font-size: clamp(1rem, 2.2vw, 1.5rem); font-weight: 700;"><span class="hl">github.com/justinmassa/ai-chief-of-staff</span></p>
-    <p class="foot">No code in the repo, on purpose. The architecture and the scar tissue turn out to be the transferable part anyway. Thanks!</p>
+    <p class="note">All ten principles, with the incidents that paid for them, are in the repo.</p>
+  </div>
+</section>
+
+<!-- 14 · THE ARC -->
+<section class="slide" data-title="the-arc">
+  <div class="wrap">
+    <h2>We didn't teach it to succeed.<br />We taught it to notice.</h2>
+    <p class="line" style="margin-top: clamp(14px, 2.6vh, 26px);"><span class="hl">github.com/justinmassa/ai-chief-of-staff</span></p>
+    <p class="line">No code inside. Just the architecture and the scar tissue.</p>
+    <p class="verdict" style="font-size: clamp(1.7rem, 4vw, 3.2rem); margin: clamp(16px, 3vh, 30px) 0 0;"><span class="acc">THANK YOU!</span></p>
+    <p class="note">The scar tissue turned out to be the transferable part. Come find me, I'll talk about this for hours.</p>
   </div>
 </section>
 
 </main>
 
 <div class="hud">
-  <span class="keys">&larr; &rarr; space &middot; home/end &middot; #hash jumps</span>
+  <span class="keys">&larr; &rarr; space &middot; home/end &middot; n notes &middot; #hash jumps</span>
   <div class="mid">
     <button id="prev" aria-label="previous slide">&larr;</button>
     <div class="progress"><div id="barfill"></div></div>
     <button id="next" aria-label="next slide">&rarr;</button>
   </div>
-  <span id="counter">01 / 15</span>
+  <span id="counter">01 / 14</span>
 </div>
 
 <script>
@@ -593,6 +463,9 @@ deny rules <span class="ok">HOLD</span> even under bypass mode</div>
         e.preventDefault(); show(0); break;
       case "End":
         e.preventDefault(); show(slides.length - 1); break;
+      case "n":
+      case "N":
+        e.preventDefault(); document.body.classList.toggle("show-notes"); break;
     }
   });
 
