@@ -14,6 +14,7 @@ This repo documents a personal AI chief of staff that has been running in produc
 - **Runs a task desk.** A dependency-aware task graph rendered by a local web dashboard: Go / Pause / Done / Dismiss buttons, an uncertainty punch list, a watchdog for stuck work, and a nightly reconciler that checks recorded state against reality.
 - **Talks in chat.** A Google Chat bot that polls every 2 seconds, with one persistent Claude session per thread.
 - **Briefs and digests.** End-of-day transcript triage answered with letter codes, a Sunday week preview, biweekly goals coaching, and twice-weekly newsletter-to-podcast scripts read in a cloned voice.
+- **Remembers the day.** A newer subsystem (Sensorium) passively senses what the person does across email, calendar, meetings, browsing, and doc edits, then distills it each night into durable, queryable memory: daily narratives, structured facts, and per-entity dossiers you can ask in plain language. See [sensorium.md](sensorium.md).
 
 ## The philosophy
 
@@ -49,6 +50,7 @@ The system did not arrive at this architecture; it crashed into it, across six d
 3. **[war-stories.md](war-stories.md)** - eight incidents in detail: what happened, root cause, the fix, the principle. The most useful file in the repo.
 4. **[history.md](history.md)** - five months in six eras: the arc, the graveyard of dead architectures, and the theses the evidence revised.
 5. **[evolution.md](evolution.md)** - where it goes next, and the things we deliberately did not build.
+6. **[sensorium.md](sensorium.md)** - the sensor-and-memory subsystem: passive capture, a nightly two-stage distiller, file-based memory, privacy tiers, and asking your memory in plain language.
 
 ## Honest disclosures
 
