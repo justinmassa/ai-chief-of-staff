@@ -1,6 +1,6 @@
 # Design Principles
 
-Ten principles, each bought with a production incident. None of these arrived by foresight; every one was extracted from a failure (the details are in [war-stories.md](war-stories.md)). They are ordered roughly by how often they turn out to apply to the next thing we build.
+Eleven principles, each bought with a production incident. None of these arrived by foresight; every one was extracted from a failure (the details are in [war-stories.md](war-stories.md), and for the newest, in [sensorium.md](sensorium.md)). They are ordered roughly by how often they turn out to apply to the next thing we build.
 
 ---
 
@@ -121,3 +121,15 @@ Ten principles, each bought with a production incident. None of these arrived by
 **The mechanics.** A single creation wrapper (gate check, then create, then annotate) that every path calls: code paths call the function, agent-facing docs and skills instruct sessions to use the wrapper command and never the raw add. Deterministic IDs make the check race-proof for once-ever work; the wrapper also probes reality (principle 4) for email-shaped items at creation, not just at execution. The same shape applies to the notification side: one send function, one policy registry (architecture.md, diagram 5).
 
 **Corollary.** Chokepoints are also where future capability lands for free. When every agent, human, and job creates tasks and sends notifications through two functions, a policy improvement in either is instantly system-wide, including for agents that have not been written yet. Scattered policy is the disease; the chokepoint is both the cure and the extension point.
+
+---
+
+## 11. Sense selectively, or remember garbage
+
+**The principle.** Noise is an input problem, not just an output problem. A system that *remembers* what it senses must be pickier about sensing than an ordinary pipeline is about notifying, because a bad notification costs one glance while a bad memory is permanent, searchable, and load-bearing for every future answer. Filter at the sensor, before anything is written down.
+
+**The incident.** On the memory subsystem's first day ([sensorium.md](sensorium.md)), the drive-activity sensor asked the shared drive for everything modified today and faithfully recorded the machinery as the man: the assistant's own automated notes-file writes, compiled build artifacts, spreadsheet backup copies, folder churn. One backfilled day picked up dozens of junk events and roughly two dozen junk facts about "edits" the human never made. Five months of noise discipline had been aimed at the output side (what reaches the human); this was the first failure on the input side, and the asymmetry was immediately obvious: garbage that reaches an inbox gets skimmed and forgotten, while garbage that reaches memory gets *retrieved*.
+
+**The mechanics.** The browser sensor ships with per-domain capture tiers (full / presence / fact / ignore) and reads page content only where the tier allows; unknown domains default to presence, not full. The email sensor's compressor filters newsletter and receipt noise with a model call before anything becomes a candidate fact. And the failed sensor was benched the same day rather than filtered downstream: it stays off until it can attribute changes to the operator (author and file-type filters), because the cheap place to reject noise is before the ledger, not after.
+
+**Corollary.** For any new sensor, the burden of proof is on capture: ask "what would this pollute?" before "what would this catch?" A sensor you cannot yet filter is a sensor you do not yet run.

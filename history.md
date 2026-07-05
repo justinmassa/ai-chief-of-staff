@@ -137,3 +137,11 @@ Same shape everywhere. The staged-item response log (born March 31) paid for Jun
 4. **Watch build-load divergence monthly.** The May signature (usage up, tending down) is detectable in week one, not week five.
 5. **Guard the boundary.** The desk stays curated, the send button stays human, the post-its stay paper. These are not defaults awaiting revisiting; they are the product.
 6. **Keep the retro cadence, and feed it the right memory.** Git and the archived design docs are the only honest witnesses to the early months. The changelog's memory starts in June; the system's does not.
+
+## Epilogue: the system grows senses (July 4)
+
+Implication #1 up there declared the next season activation, not construction. It lasted one day. On July 4 an entire new subsystem was built and deployed: [Sensorium](sensorium.md), a sensor-and-memory layer (passive sensors, an append-only event log, a nightly distiller, durable narratives, facts, and entity dossiers, and a query CLI that cites its sources and refuses to guess on an empty result).
+
+Honest accounting: the letter of the thesis was falsified in 24 hours; the spirit was vindicated. This is not feature churn. It is "ledgers compound; features depreciate" executed at the largest possible scale: the system's first ledger of the operator's days themselves. And it arrived pre-shaped by five months of scars, without argument: memory is files, not a black box; the curator's write-guard is enforced in code and tests, not prose; skill candidates are suggestions in chat, never files (the human gate, carried into the new organ on day one). It also generated fresh silent-failure specimens on schedule, plus one genuinely new lesson about *input* noise; both are told in [sensorium.md](sensorium.md).
+
+The next retrospective should treat this as era 6's opening move and judge it by this document's own tests: does the ledger compound, does it alarm on its own failures, and does the boundary hold.
