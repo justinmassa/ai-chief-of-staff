@@ -12,7 +12,7 @@ The repository will explain the system's logic, boundaries, architecture, operat
 
 ## Audience
 
-Friends, collaborators, operators, and technically curious builders who understand the idea of an AI assistant but do not need a clone of Justin's exact setup.
+Friends, collaborators, operators, and technically curious builders who understand the idea of an AI assistant but do not need a clone of the operator's exact setup.
 
 The material should work at two levels:
 
@@ -27,7 +27,7 @@ The refreshed repository will:
 
 - Lead with the problem the system solves and the operating model it creates.
 - Explain the architecture as a set of reusable layers and loops.
-- Separate universal design choices from Justin-specific implementation choices.
+- Separate universal design choices from operator-specific implementation choices.
 - Distinguish what is live, what is deliberately constrained, and what remains experimental.
 - Treat Sensorium as a first-class subsystem rather than a postscript.
 - Give readers a practical, phased path for building a smaller version.

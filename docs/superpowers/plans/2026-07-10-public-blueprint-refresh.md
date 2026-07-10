@@ -63,7 +63,7 @@ Include an executive summary, false or stale claims with sanitized evidence, pat
 Run:
 
 ```bash
-rg -n 'PLACEHOLDER|—|/Users/|100\.[0-9]+\.' docs/audits/2026-07-10-public-docs-audit.md
+rg -n 'PLACEHOLDER|\x{2014}|/Users/|100\.[0-9]+\.' docs/audits/2026-07-10-public-docs-audit.md
 git diff --check
 ```
 
