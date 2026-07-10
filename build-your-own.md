@@ -1,8 +1,8 @@
 # Build Your Own AI Chief of Staff
 
-A useful AI chief of staff is a control system, not a chatbot. It senses a limited part of the world, records what happened, applies policy, stages work, checks reality, and asks for human judgment at defined boundaries.
+A useful AI chief of staff works as a control system. It senses a limited part of the world, records what happened, applies policy, stages work, checks reality, and asks for human judgment at defined boundaries.
 
-Build those properties in order. Each phase below should leave you with a useful smaller system. Do not proceed because the demo looks impressive. Proceed when the current loop is observable, reversible, and trustworthy.
+Build those properties in order. Each phase should leave you with a useful smaller system. Advance when the current loop is observable, reversible, and trustworthy.
 
 ## A few terms
 
@@ -18,11 +18,12 @@ Build those properties in order. Each phase below should leave you with a useful
 
 Build one closed loop that saves real effort without creating external consequences on its own.
 
-Good first loops include:
+Possible first loops include:
 
 - A meeting transcript becomes a proposed internal follow-up.
 - A selected message becomes a reply draft that a human may send.
 - A deliberate voice note becomes a proposed internal task.
+- A document change becomes an item in a review queue.
 
 Choose one. A reversible output can be rejected or deleted without affecting another person.
 
@@ -31,7 +32,7 @@ Choose one. A reversible output can be rejected or deleted without affecting ano
 - One input connector, watcher, or scheduled poll.
 - A small normalized input record with source, time, and content identity.
 - One model call with only the context needed for the decision.
-- One output writer that can create a draft or internal proposal, never a send.
+- One output writer that creates only a draft or internal proposal.
 - A visible run log with success, refusal, and error states.
 - A manual off switch.
 
@@ -39,7 +40,7 @@ Choose one. A reversible output can be rejected or deleted without affecting ano
 
 - A human can trace an output back to the input that caused it.
 - Rejecting the output leaves the outside world unchanged.
-- A failed model call produces a visible failure, not a plausible default output.
+- A failed model call records a visible error and stops.
 - The loop has an explicit "nothing to do" result.
 - The human can stop the loop without editing code.
 
@@ -91,7 +92,7 @@ Keep separate ledgers for separate promises. "I fetched this" and "I told the hu
 
 ### What not to build yet
 
-Do not add semantic search, a memory database, dashboards with their own state, or model-driven policy learning. The ledger is the product of this phase.
+Do not add semantic search, a memory database, dashboards with their own state, or model-driven policy learning. Finish the ledger before expanding the system.
 
 ## Phase 3: Human review and autonomy tiers
 
@@ -109,7 +110,7 @@ Make the human boundary explicit. The system should know what it may do, what it
 - An append-only response log.
 - A policy review process that can both promote and demote item types.
 
-The model proposes. Policy decides. The human remains the authority where the consequences cross the declared boundary.
+The model proposes a tier, and policy enforces its limits. Consequences that cross the declared boundary remain human decisions.
 
 ### Exit criteria
 
@@ -135,7 +136,7 @@ Do not automate irreversible actions, automatic policy promotion, relational com
 
 ### Goal
 
-Stop trusting the internal record as proof. Check the real world before creating, executing, or closing work.
+Verify the internal record against the source system before creating, executing, or closing work.
 
 ### Minimum components
 
@@ -217,7 +218,7 @@ Do not build bespoke gates per workflow, a complex message broker, or adaptive n
 
 ### Goal
 
-Make silent failure visible without turning every fault into human work. Prove that the system is running, deployed, and telling the truth about its own state.
+Make silent failure visible and route faults to a repair lane. The checks must show whether the system is running, deployed, and accurately reporting its own state.
 
 ### Minimum components
 
@@ -297,7 +298,7 @@ Add operational memory only after the action loop can be trusted. Memory should 
 
 Do not claim semantic citation verification, automatic live source re-fetch, complete personal history, autonomous skill creation, or universal cross-system memory. Build honest retrieval over a narrow, governed corpus.
 
-## The build order is the design
+## Why the order matters
 
 The sequence is deliberate:
 
@@ -309,4 +310,4 @@ The sequence is deliberate:
 6. Alarms make failure visible.
 7. Memory compounds only after the underlying operations deserve to be remembered.
 
-If an earlier phase is still unreliable, adding a later phase amplifies the problem. A broader assistant is not a substitute for a smaller system that can explain what it saw, what it decided, what it did, and how it knows.
+Adding a later phase to an unreliable foundation amplifies the problem. Extend the system after it can explain what it saw, what it decided, what it did, and how it knows.
