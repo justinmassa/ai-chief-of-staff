@@ -197,7 +197,7 @@ Status: the shared policy, source registry, repeat suppression, budgets, digest 
 
 ### 9. Verification
 
-Verification compares claimed state with independent evidence. An independent verifier inspects each successful executor report before completion is recorded.
+Verification compares claimed state with independent evidence. A dedicated reconciliation loop inspects open work and can correct records when source-system evidence is strong enough. Executor reports do not auto-certify ambiguous completion.
 
 | Contract | Definition |
 |---|---|
@@ -208,13 +208,13 @@ Verification compares claimed state with independent evidence. An independent ve
 | Failure behavior | Verification remains pending until independent evidence exists. A failed probe or judge raises an operational error and says nothing about task status. Low-confidence results become questions. |
 | Human boundary | Ambiguous, subjective, or relational completion requires human certification. |
 
-Invariant: the component that acts does not certify its own result.
+Invariant: consequential completion is not trusted solely because the acting component reported success.
 
 Status: dedicated reconciliation and confidence-gated correction are **Live**. Shadow verification is **Optional** for evaluating new checks safely.
 
 ### 10. Memory and retrieval
 
-Memory turns selected operational history into attributable context. Governed files remain authoritative; chat history and the search index support retrieval.
+Memory turns selected operational history into attributable context. Governed files remain authoritative, and the rebuildable search index supports operational retrieval. Conversation history supports thread continuity, not operational memory.
 
 | Contract | Definition |
 |---|---|
@@ -227,7 +227,7 @@ Memory turns selected operational history into attributable context. Governed fi
 
 Invariant: retrieved context must be grounded in durable memory, and memory mutations stay inside their guarded boundary.
 
-Status: source locators, class-based retention, guarded curation, resolvable citations, and ranked full-text retrieval are **Live**. Semantic citation verification and complete live source re-fetch are **Designed, not live**.
+Status: file memory, class-based retention, guarded curation, and ranked full-text retrieval are **Live**. Source locators and resolvable citations are **Limited** because older records may lack locators and complete live source re-fetch is not available. Semantic citation verification is **Designed, not live**.
 
 ### 11. Operations and deployment truth
 

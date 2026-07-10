@@ -269,12 +269,12 @@ body.show-notes .note { display: block; }
 <!-- 4 · NUMBERS -->
 <section class="slide" data-title="numbers">
   <div class="wrap">
-    <h2>Current snapshot as of July 10, 2026</h2>
+    <h2>Current scale as of July 10, 2026</h2>
     <p class="line">About 66,000 tracked implementation lines. About 760 transcripts processed. About 980 tasks.</p>
     <p class="line">No metered LLM API usage in the active production path. Model calls use a flat-rate subscription.</p>
-    <p class="line">One task ran <span class="acc">113 times</span>. Nobody asked it to.</p>
-    <p class="line">Tests through April: nearly none. Source-level tests now: <span class="acc">about 1,600</span>.</p>
-    <p class="note">The top half is bragging, the bottom half is confession. And the 113? Our task runner's evil twin; we unplugged it.</p>
+    <p class="line">Source-level tests: <span class="acc">about 1,600</span>.</p>
+    <p class="line">The next slide shows how the system reached this scale.</p>
+    <p class="note">These are rounded current totals. The month-by-month retrospective uses a separate closed snapshot through July 3.</p>
   </div>
 </section>
 
@@ -288,7 +288,7 @@ body.show-notes .note { display: block; }
 <span class="dim">may</span>   peak load, minimum tending
 <span class="dim">jun</span>   tools turned on themselves
 <span class="dim">jul</span>   one door where there were eight</div>
-    <p class="quote">me, to my own bot, week three: "I am not quite sure how to advise you here."</p>
+    <p class="quote">By week three, the operator could no longer explain how the overlapping task systems fit together.</p>
     <p class="note">Twenty-one days in, I couldn't hold my own system in my head anymore. Everything after is the story of winning that back.</p>
   </div>
 </section>
@@ -309,8 +309,8 @@ body.show-notes .note { display: block; }
   <div class="wrap">
     <h2>Autonomy is earned with receipts</h2>
     <p class="line">Four rungs: do it, draft it, ask first, stay silent.</p>
-    <p class="line"><span class="ok">Promoted before July 3:</span> internal note filing, after 45 approvals and zero corrections.</p>
-    <p class="line"><span class="bad">Demoted July 9:</span> proposal drafting, after a 0-for-7 approval record.</p>
+    <p class="line"><span class="ok">Promoted before July 3:</span> routine internal note filing, after repeated approval without correction.</p>
+    <p class="line"><span class="bad">Demoted July 9:</span> proposal drafting, after repeated dismissal.</p>
     <p class="note">Trust can move in both directions. Logged outcomes can earn autonomy or take it away.</p>
   </div>
 </section>
@@ -332,24 +332,24 @@ body.show-notes .note { display: block; }
 <section class="slide" data-title="clone-factory">
   <div class="wrap">
     <h2>The nightly clone factory</h2>
-    <div class="term"><span class="dim">3am</span>    match recordings against the processed list by exact title
-       one path saved "a/b" as "a b". the other: "a-b"
-       no match: orphan. re-fetch, re-process, nightly. tasks: <span class="bad">30 to 94</span>
-       and the dedup gate? guarding one of eight doors</div>
+    <div class="term"><span class="dim">nightly</span>   match recordings against the processed list by exact title
+             two delivery paths normalize the same title differently
+             no match: fetch again, process again, create more tasks
+             the duplicate gate covers only one creation path</div>
     <div class="lesson">Exact-match strings are time bombs.</div>
-    <p class="note">One slash in a filename tripled my to-do list, which is just bananas. The fix: a fetched-once log (each recording grabbed once, ever) and a gate on all eight doors.</p>
+    <p class="note">A small naming mismatch multiplied the task list. The fix was a fetched-once ledger and one gated task entrance.</p>
   </div>
 </section>
 
 <!-- 10 · WAR STORY: THE TOWN CRIER -->
 <section class="slide" data-title="town-crier">
   <div class="wrap">
-    <h2>Twelve orphans, announced sixty-three times</h2>
-    <p class="line">Twelve stuck recordings, each waiting on one decision.</p>
+    <h2>A small unresolved set, announced dozens of times</h2>
+    <p class="line">A few stuck recordings, each waiting on one decision.</p>
     <p class="line">The nightly job re-announced them. And re-announced them.</p>
     <p class="line">Every message was true. The sum was spam.</p>
     <div class="lesson">The job had no memory of what it already said.</div>
-    <p class="note">Four of them got announced seven times each. The fix: announce once, escalate once at day seven, otherwise silence.</p>
+    <p class="note">The fix: announce once, then follow an explicit reminder and escalation policy.</p>
   </div>
 </section>
 
