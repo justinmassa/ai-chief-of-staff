@@ -1,207 +1,494 @@
 # Architecture
 
-The system is ~87 Python scripts orchestrated by macOS `launchd`, spread across two machines, with every judgment call delegated to a `claude --print` subprocess. Code decides *when* and *whether*; the model decides *what*.
+An AI chief of staff is a governed event-processing system. It turns permitted signals into evidence, proposed work, bounded action, verified state, and durable memory. It protects human attention and leaves consequential commitments with the person it serves.
 
-All diagrams below use generic labels (the CRM, the assistant, a client). GitHub renders the Mermaid natively.
+The main design unit is a closed loop with durable state, not a prompt or chatbot. Models interpret ambiguous language and propose meaning. Deterministic software controls permission, routing, identity, retries, and state transitions. Every consequential transition leaves an auditable record.
 
-## 1. Two-machine topology
+This page describes the reusable architecture, not a reproducible copy of one private installation. Product names, machine topology, schedules, credentials, prompts, and source-specific configuration are deployment choices.
 
-The laptop is where the human works, so it runs everything that reads their world: transcript watching, email scanning, the chat bot, the dashboard. A Mac Mini stays always-on for the things that should not depend on a laptop lid being open: the CRM, a second sandboxed bot, and biweekly heavy analysis. They talk over Tailscale.
+## Status labels
 
-```mermaid
-flowchart LR
-    subgraph LAPTOP["Laptop (lives with the human)"]
-        TW["transcript watcher<br/>(always-on daemon)"]
-        BOT["chat bot Stafford<br/>(polls Google Chat every 2s)"]
-        DASH["desk dashboard<br/>(local web UI)"]
-        STUB["webhook stub<br/>(holds a port so Google Chat<br/>never shows the bot as dead)"]
-        JOBS["17 scheduled jobs<br/>(launchd timers)"]
-    end
-    subgraph MINI["Mac Mini (always on)"]
-        LIB["the Librarian<br/>(sandboxed knowledge-vault bot,<br/>read-only tools, own identity)"]
-        CRM["homegrown CRM plus agent BBS<br/>(HTTP API)"]
-        CIR["biweekly cross-client<br/>intelligence report"]
-    end
-    GC["Google Chat"]
-    GD[("Google Drive<br/>(synced to local filesystem)")]
-    GW["Gmail and Calendar<br/>(via a Google Workspace CLI)"]
-    CC["claude --print<br/>(every LLM call, all three model tiers)"]
+The diagrams and status notes use four labels:
 
-    GC <--> BOT
-    GC <--> LIB
-    GD --> TW
-    JOBS <--> GW
-    LAPTOP <-->|"Tailscale"| MINI
-    TW --> CC
-    JOBS --> CC
-    BOT --> CC
-```
+- **Live:** verified in the reference system as of July 10, 2026.
+- **Optional:** useful in some installations, but not required for the core loops.
+- **Designed, not live:** a documented direction that is not yet production behavior.
+- **Human-only:** a boundary the system may prepare for but may not cross.
 
-Notes:
-
-- **The webhook stub is load-bearing comedy.** Google Chat marks an app "not responding" unless something answers its webhook. A tiny HTTP process whose only job is returning 200 keeps the banner away. It has outlived three generations of the system around it.
-- **Two bot identities.** Stafford reads chat via user OAuth (a service account cannot read DMs) and sends via a service account. The Librarian is a deliberately restricted second bot: allowlisted read-only tools, no permission bypass, its own credentials. It exists partly as a knowledge-vault interface and partly as the reference implementation for "what a properly sandboxed agent looks like here."
-- **Zero API keys.** Every LLM call goes through the Claude Code CLI on subscription billing, authenticated by a long-lived setup token injected into each subprocess. This started as a cost decision and became a reliability story (see war story 1).
-
-## 2. Transcript ingestion
-
-The front door. A wearable recorder or Google Meet produces a transcript; the pipeline's job is to get it into the right folder with the right classification, exactly once.
-
-```mermaid
-flowchart TD
-    A["Wearable recorder or Google Meet"] --> B["Vendor cloud"]
-    B -->|"automation drops the file"| C["Drive folder: Transcripts/Inbox"]
-    C --> D["Watcher: detects within ~30s,<br/>one isolated processor run per file,<br/>3 retries, 30-min self-heal loop"]
-    D --> E["Processor: four-layer dedup<br/>1. filename seen in last 24h<br/>2. in-flight processing marker<br/>3. SHA-256 content hash<br/>4. calendar-event-ID claim"]
-    E --> F["Calendar match:<br/>plus/minus 30 min window,<br/>both timezone interpretations tried"]
-    F --> G["Classifier: ONE LLM call with<br/>full transcript, calendar event,<br/>every client folder name, live CRM deals"]
-    G --> H{"Route"}
-    H -->|"personal"| P["Personal folder<br/>(pipeline stops; no debrief,<br/>no work systems touched)"]
-    H -->|"business"| BZ["Business folder"]
-    H -->|"client match"| CF["Copy into that client's folder<br/>(name-variant resolver prevents<br/>near-duplicate folders)"]
-    H -->|"partner chat<br/>(exactly the two partners)"| PC["Partner-chat folder only,<br/>plus CRM deal updates"]
-    H -->|"no confident match"| EOD["Queued for the 5pm digest;<br/>human routes it with a letter code"]
-    BZ --> DBF["Call debrief<br/>(diagram 3)"]
-    G -->|"short solo recording"| VM["Voice-memo lanes:<br/>reminder / human's task /<br/>assistant's task / proposal trigger"]
-```
-
-Notes:
-
-- **Layer 4 exists because two recorders attend the same meeting.** The wearable and Google Meet both capture the same call; content hashes differ, filenames differ, but the calendar event ID is shared. First processor to claim the event wins.
-- **The classifier is LLM-first, one call.** Early versions used keyword rules and filename heuristics; both caused misroutes (vendor filenames lie about content). One model call with the full transcript and the actual list of valid destinations replaced all of it.
-- **Unmatched is a first-class outcome.** Rather than guess, low-confidence transcripts queue for an end-of-day digest where the human answers with a letter code. Silence beats a wrong filing.
-
-## 3. Call debrief and the trust ladder
-
-After a business call, the system stages the follow-through. The interesting part is not the drafting; it is deciding how much permission each item needs.
-
-```mermaid
-flowchart TD
-    T["Business-call transcript"] --> CTX["Do the homework (all best-effort):<br/>client notes file, recent email with attendees,<br/>CRM deal state, recent partner-chat excerpts"]
-    CTX --> OPUS["Opus drafts staged items, each with:<br/>autonomy tier, urgency,<br/>open questions, optional not-before date.<br/>Prompt includes already-handled detection"]
-    OPUS --> REV["Independent Sonnet review pass<br/>(builder and reviewer are separate calls:<br/>cut noise, adjust tiers and urgency)"]
-    REV --> NET["Code-level safety net<br/>(deterministic rules that override the LLM)"]
-    NET --> AUTO["AUTO-EXECUTE<br/>internal and reversible<br/>(client-notes updates are forced here)"]
-    NET --> DRAFT["AUTO-DRAFT<br/>external but reversible:<br/>compose to Gmail Drafts,<br/>human sends or doesn't"]
-    NET --> APPR["APPROVE<br/>proposals and commitments are forced here;<br/>waits for the dashboard Go button"]
-    NET --> SUPP["SUPPRESS<br/>vague, no audience, no deadline:<br/>never becomes a task at all"]
-    AUTO --> LOGD["Every item and every human response<br/>logged to an append-only file<br/>(734 entries and counting)"]
-    DRAFT --> LOGD
-    APPR --> LOGD
-    LOGD --> EARN["Earned autonomy: an item type with<br/>10-plus approvals and under 10% corrections<br/>becomes a promotion candidate"]
-    EARN -.->|"promotes item types"| NET
-```
-
-Notes:
-
-- **The safety net is code, not vibes.** The LLM proposes a tier; deterministic rules override it. Client-notes updates are always auto (reversible, internal). Proposals are always approve (a proposal is a price quote; no model sends those alone). Email drafts are auto only if the model reported no open questions.
-- **Chat pings are the exception, not the default.** A debrief pings the human in real time only if an item is urgent-today-and-needs-approval, or carries a genuine uncertainty. Everything else lands on the dashboard and waits. After-hours items defer to the next working morning.
-- **Autonomy was actually earned once.** Client-notes updates ran at the approve tier until the response log showed 45 approvals, 5 dismissals, and zero corrections. That evidence promoted the whole internal auto-execute tier to self-closing. The same log later showed proposals going 0-for-7, which is now driving work in the other direction (see evolution.md).
-
-## 4. Task lifecycle
-
-Everything that survives the trust ladder becomes a task in an append-only graph. The lifecycle has one gate on the way in, one reality check before work happens, and two independent correction loops after.
-
-```mermaid
-flowchart TD
-    subgraph SOURCES["Creation paths (there are eight)"]
-        S1["call debriefs"]
-        S2["voice memos"]
-        S3["chat-session asks"]
-        S4["terminal sessions"]
-        S5["email triage"]
-    end
-    S1 --> GATE
-    S2 --> GATE
-    S3 --> GATE
-    S4 --> GATE
-    S5 --> GATE
-    GATE["Dedup gate, the single chokepoint:<br/>1. deterministic ID for once-ever work<br/>2. fuzzy title match against open tasks<br/>3. LLM matcher for the uncertain band"]
-    GATE -->|"duplicate"| ANN["Annotate the existing task, skip creation"]
-    GATE -->|"new"| GRAPH["Task graph<br/>(append-only JSONL, one CLI writer)"]
-    GRAPH --> DASHB["Dashboard: tasks grouped by client;<br/>engineering chores collapse into a separate bench<br/>so client work keeps the signal"]
-    DASHB -->|"human clicks Go"| EXEC["Executor"]
-    GRAPH -->|"auto tier"| EXEC
-    WD["Watchdog, hourly and nightly:<br/>stuck executor gets re-fired (max 3),<br/>second detection escalates to chat;<br/>unanswered human comments get answered<br/>in-thread instead of blindly re-run"] -.-> EXEC
-    EXEC --> HANDLED{"Already handled?<br/>probe Gmail drafts and sent mail<br/>before doing anything"}
-    HANDLED -->|"sent match"| CLOSE["The human already did it themselves.<br/>Auto-close with an FYI"]
-    HANDLED -->|"draft match"| SURF["A draft exists; surface it,<br/>do not write a second one"]
-    HANDLED -->|"no"| RUN["Run: Sonnet with full skills, 30-min cap;<br/>escalates itself to an orchestrated<br/>background session for big work.<br/>Ambiguity becomes a logged Uncertainty<br/>on the dashboard punch list, not a guess"]
-    RUN --> REVIEW["Executor reports but does NOT mark done.<br/>The human clicks Done or Dismiss.<br/>(Proven-safe internal items self-close)"]
-    REC["Daily reconciler:<br/>for every open task, gather ground truth in code<br/>(Drive files, Gmail drafts and sent, task logs),<br/>then ONE LLM judge call per task.<br/>90%-plus confidence of actually-done auto-corrects;<br/>less than that surfaces as a question;<br/>judge failures alarm once and are never<br/>reported as findings"] -.-> GRAPH
-```
-
-Notes:
-
-- **The gate ranks its checks by survivability.** Deterministic IDs survive race conditions (two simultaneous creations collide on the same ID and one loses, correctly). Fuzzy matching catches restatements. The LLM matcher handles only the band where fuzzy similarity is genuinely ambiguous. Cheapest check first, smartest check last.
-- **Honesty note:** the gate became the *single* chokepoint by decree before it was one in fact. For its first month it guarded one of the eight creation paths, and duplicates walked through the other seven. War story 8 covers what that taught us; as of 2026-07-03, every creation path routes through the single gated wrapper (shipped in Wave 1).
-- **The watchdog distinguishes questions from change requests.** Early on, any human comment on a task triggered full re-execution, which is how one email got drafted twice (war story 6). Now a model classifies the comment's intent: questions get answered in-thread; only an explicit change request re-fires the work.
-
-## 5. Notification lanes
-
-The output side. Every message the system wants to send is a claim on human attention, and June's audit found only ~25% of them deserved real time. The target design gives every producer exactly one lane.
+## The whole system
 
 ```mermaid
 flowchart LR
-    P["Any producer<br/>(19 active sources at last count)"] --> CP["Policy chokepoint in the one shared send function:<br/>per-source lane assignment, daily interrupt budget,<br/>repeat-suppression ledger keyed on content<br/>(same orphan, same deal, same dupe path),<br/>unknown source demotes to digest and gets flagged"]
-    CP --> L1["LANE 1 - real-time interrupt<br/>working hours only, budget ~5/day:<br/>the human is the blocker, a deadline is today,<br/>or a canary is firing"]
-    CP --> L2["LANE 2 - morning housekeeping digest<br/>one message: receipts, flagged dupes,<br/>reconciler verdicts.<br/>Says 'Nothing needs you' when true"]
-    CP --> L3["LANE 3 - end-of-day digest<br/>transcript routing queue, deal-update receipts.<br/>Silent when empty"]
-    CP --> L4["LANE 4 - dashboard only<br/>executor results, non-urgent staged items:<br/>visible when the human chooses to look"]
-    CP --> L5["LANE 5 - log only, the repair lane<br/>job errors are the assistant's to fix,<br/>not the human's to read.<br/>Raw stack traces never DM a person"]
+    W["External world<br/>messages, meetings, files, calendar, tasks"]:::external
+    H["Human operator<br/>intent, review, commitments"]:::human
+
+    subgraph CORE["Governed automation core"]
+        I["Inputs and sensing<br/>Live"]:::live
+        E["Event capture<br/>Live"]:::live
+        C["Context assembly<br/>Live"]:::live
+        J["Model judgment<br/>Live"]:::live
+        P["Deterministic policy<br/>Live"]:::live
+        T[("Task state<br/>Live")]
+        A["Action adapters<br/>Live"]:::live
+        V["Verification<br/>Live"]:::live
+        N["Notification policy<br/>Live"]:::live
+        M[("Durable memory<br/>Live")]
+        O["Operations and deployment truth<br/>Live"]:::live
+    end
+
+    W --> I --> E --> C --> J --> P --> T --> A --> W
+    A --> V --> T
+    E --> M --> C
+    P --> N --> H
+    V --> N
+    H --> P
+    H --> T
+    O -. monitors .-> E
+    O -. monitors .-> T
+    O -. monitors .-> A
+    O -. monitors .-> N
+
+    classDef live fill:#E0F61F,stroke:#1D1D1C,color:#1D1D1C
+    classDef human fill:#1D1D1C,stroke:#1D1D1C,color:#FFFFFF
+    classDef external fill:#FFFFFF,stroke:#777777,color:#1D1D1C,stroke-dasharray: 5 5
 ```
 
-Notes:
+Notification is not the final step of every flow. It is one policy-controlled output used when the human is blocked, needs awareness, or must exercise authority. Most successful machine activity should end in durable state, not an interruption.
 
-- **Status:** lanes 2 through 5 are live as of 2026-07-03; Wave 1 shipped the notification quick wins and the lane-2 morning housekeeping digest, which also drains the buffer some findings used to vanish into (war stories, honorable mentions). The chokepoint itself, with its budgets and content-keyed ledger, is next up. June ran at 7.5 messages/day; the lane model targets 2-4/day with more information delivered, not less.
-- **The interrupt bar is a prompt, not code.** "Is this worth interrupting a human right now" is one Sonnet call per candidate, with the criteria in an editable markdown file. Changing the bar is an edit, not a deploy. The gate fails closed: if the model call errors, the message is held, because a held email is recoverable and a sprayed inbox is not (war story 1).
+## Layer contracts
 
-## 6. The daily rhythm
+The eleven layers are stable responsibilities. A particular implementation may combine several layers in one process, but it should preserve their interfaces and boundaries.
 
-```mermaid
-gantt
-    title A weekday in the system's life
-    dateFormat HH:mm
-    axisFormat %H:%M
-    section Night
-    Recording reconciliation vs cloud (fetch orphans at most once) :03:00, 45m
-    section Early
-    Newsletter-to-podcast script, Tue and Thu :05:00, 45m
-    Auth canary (a real LLM round trip; pages only if broken) :06:00, 15m
-    Client-context refresh from the CRM :06:45, 15m
-    section Workday
-    Hourly desk review (email gate, deferred debriefs, watchdog, retries, reconciler once, canaries) :07:00, 570m
-    Conditional-task check (tasks that wait for a signal) :08:00, 15m
-    Drive duplicate watchdog :11:30, 30m
-    section Evening
-    End-of-day digest (transcript triage by letter code) :17:00, 30m
-    Nightly watchdog pass, Mon-Thu :21:00, 30m
-```
+### 1. Inputs and sensing
 
-| Time | What runs | Where output lands |
-|---|---|---|
-| 03:00 | Cloud-recording reconciliation; a ledger guarantees each recording is auto-fetched at most once ever | inbox files + a report |
-| 05:00 Tue/Thu | Newsletter digest becomes a podcast script, read by a cloned voice | Drive + a "ready" nudge |
-| 06:00 | Auth canary: one real `claude --print` round trip | silent unless broken |
-| 06:45 | Client/deal context snapshot refreshed from the CRM | a JSON file every other job reads |
-| 07:00-16:30 hourly | The desk review heartbeat: email attention gate, deferred debrief delivery, stuck-task watchdog, transient-failure retries, task-health digest, the daily reconciler slot, desk-growth canary | chat (gated) + dashboard |
-| 08:00 | Conditional tasks evaluated against email/calendar signals | chat on trigger only |
-| 11:30 | Drive duplicate watchdog: deletes byte-identical sync forks (30-day trash undo), flags judgment calls | daily roll-up |
-| 17:00 | End-of-day digest: unrouted transcripts, human replies with letter codes | chat, silent if empty |
-| 21:00 Mon-Thu | Nightly watchdog pass for stuck or unanswered tasks | dashboard; chat only to escalate |
-| Sunday | Week preview (18:00) and a weekend transcript sweep (20:00) | chat / file routing |
-| Biweekly Fri | Alternating: personal goals coaching (odd weeks, laptop) and cross-client intelligence (even weeks, Mini) | chat DM |
+This layer observes permitted changes in the working world. It notices that something happened without deciding what the event means.
 
-Weekends are quiet by design. Most jobs also stand down when the calendar says out-of-office.
-
-## 7. State, in one table
-
-| Store | What lives there |
+| Contract | Definition |
 |---|---|
-| One SQLite database | processed-transcripts ledger (the dedup spine), fetch ledgers, pending-classification queue |
-| Append-only JSONL task graph | 969 tasks and their full log history; one CLI is the only writer |
-| ~25 small JSON state files | each owned by exactly one job: seen-message ledgers, thread-to-session maps, deferred queues, canary baselines |
-| JSONL logs, per component per day | every LLM verdict, every outbound message, every executor run (full prompts and outputs) |
-| Editable prompt files | the interrupt bar, the persona files, the digest voice: behavior changes without deploys |
+| Responsibility | Poll, watch, or receive changes from approved sources while maintaining a cursor or equivalent progress marker. |
+| Inputs | Source records, timestamps, source metadata, and deliberate human submissions. |
+| Outputs | Candidate signals with source identity and capture time. |
+| Dependencies | Source access, source-specific adapters, cursors, and privacy allow and deny rules. |
+| Failure behavior | Preserve the cursor, retry only within a declared bound, and never invent a missing signal. A source that cannot be filtered safely stays off. |
+| Human boundary | The human chooses which domains may be sensed and can exclude a source, account, conversation, or capture class. |
 
-Two design rules hold it together: **every state file has one owner**, and **anything that decides whether to bother a human writes a log you can audit later**. June's notification audit (war stories 7 and 8) was possible only because every send and every gate verdict was already on disk.
+**Invariant: observation does not grant permission to store, interpret, or act.**
+
+Status: **Live** for a governed set of operational sources. Additional adapters are **Optional**.
+
+### 2. Event capture
+
+Event capture converts source-specific signals into one durable shape. It establishes identity, provenance, and processing state before later layers begin.
+
+| Contract | Definition |
+|---|---|
+| Responsibility | Normalize, timestamp, serialize, deduplicate, and attach pointer-only provenance to permitted signals. |
+| Inputs | Candidate signals from sensors or deliberate human capture. |
+| Outputs | Normalized events, source locators, deduplication verdicts, and quarantine records. |
+| Dependencies | Event schema, one event writer, deduplication ledger, serialization, and provenance guard. |
+| Failure behavior | Reject or quarantine malformed input. A duplicate annotates existing state or becomes a no-op. Processing is serialized where concurrent writers could race. |
+| Human boundary | Ambiguous routing and sensitive classification can be held for review. The system does not guess a destination to keep the pipeline moving. |
+
+**Invariant: no valid event means no downstream decision.**
+
+Status: **Live**, including durable deduplication and explicit unmatched outcomes.
+
+### 3. Context assembly
+
+Context assembly does the homework for one decision. It gathers only the evidence relevant to the current trigger and marks what is missing or stale.
+
+| Contract | Definition |
+|---|---|
+| Responsibility | Build a bounded evidence packet from the trigger, current source state, task history, recent events, and retrieved memory. |
+| Inputs | A normalized event, task state, retrieved memory, and fresh source records. |
+| Outputs | A context packet with evidence references, freshness markers, and missing-source markers. |
+| Dependencies | Retrieval, source adapters, privacy policy, and a size or token budget. |
+| Failure behavior | Return partial context with explicit gaps. Never imply that a partial search is complete. Hold if a missing source is material to a consequential decision. |
+| Human boundary | A human can add context and must resolve material gaps before the system makes or represents a commitment. |
+
+**Invariant: a context packet distinguishes absent evidence from evidence of absence.**
+
+Status: **Live**. Broader cross-system context is **Optional** and should be added source by source.
+
+### 4. Judgment
+
+Judgment interprets the evidence. A model can classify, match, prioritize, draft, and surface uncertainty, but its output remains a proposal.
+
+| Contract | Definition |
+|---|---|
+| Responsibility | Apply a decision rubric to context and propose meaning, priority, action, confidence, rationale, and open questions. |
+| Inputs | A bounded context packet and a decision rubric. |
+| Outputs | A structured proposal with confidence, rationale, and uncertainty. |
+| Dependencies | Model runtime, rubric or prompt, output parser, and execution timeout. |
+| Failure behavior | Malformed, missing, or timed-out judgment creates no consequential state transition. Preserve the event for retry or review. |
+| Human boundary | Model judgment cannot grant permission, certify relational intent, or convert uncertainty into a commitment. |
+
+**Invariant: a model proposes; it does not authorize itself.**
+
+Status: model judgment is **Live**. Schema-enforced model output at every judgment boundary is **Designed, not live**.
+
+### 5. Policy
+
+Policy turns a proposal into an allowed state transition. This is deterministic code, not another persuasive prompt.
+
+| Contract | Definition |
+|---|---|
+| Responsibility | Apply autonomy tiers, consequence rules, trust evidence, operating mode, time policy, and attention policy. |
+| Inputs | Judgment proposal, task history, response evidence, operating mode, and current policy. |
+| Outputs | Allow, hold, suppress, demote, draft, request approval, or route to a lower-attention surface. |
+| Dependencies | Runtime-editable rules, audit log, one-writer interfaces, and evidence-based autonomy policy. |
+| Failure behavior | Use an explicit fail-open or fail-closed default based on consequence. Unknown notification sources demote rather than interrupt. Unknown action classes hold. |
+| Human boundary | Sending, pricing, promises, sensitive relationship decisions, destructive changes, and expanded data access require human authority. |
+
+**Invariant: permission is a deterministic decision recorded separately from model judgment.**
+
+Status: the core policy chokepoints and bidirectional trust adjustment are **Live**. Trust may increase after consistent approval and decrease after dismissal or correction evidence.
+
+### 6. Task state
+
+Task state is the authoritative record of proposed, active, blocked, completed, dismissed, and superseded work. It is a history of transitions, not a mutable list of model prose.
+
+| Contract | Definition |
+|---|---|
+| Responsibility | Maintain task identity, lifecycle events, annotations, human responses, action receipts, and verifier findings. |
+| Inputs | Approved candidates, human decisions, action receipts, and verification results. |
+| Outputs | Append-only task events and a derived current state. |
+| Dependencies | A single creation gate, one writer, deterministic identity, duplicate matching, and append-only history. |
+| Failure behavior | Duplicate candidates annotate existing work. Writer failure leaves the source event retryable. No component mutates task state through a side door. |
+| Human boundary | The human can approve, dismiss, reprioritize, answer uncertainty, and certify completion when objective evidence is insufficient. |
+
+**Invariant: every creation path enters through one gate and every mutation enters through one writer.**
+
+Status: the gated task entrance and one-writer lifecycle are **Live**.
+
+### 7. Actions
+
+Actions perform bounded work through adapters. Authorization alone is not enough. The executor first checks whether the world has changed since the task was staged.
+
+| Contract | Definition |
+|---|---|
+| Responsibility | Run a reality check, perform an authorized operation, and record the artifact, receipt, or uncertainty. |
+| Inputs | Authorized task state, fresh context, autonomy tier, and destination state. |
+| Outputs | Drafts, internal updates, artifacts, external-system receipts, or uncertainty records. |
+| Dependencies | Source adapters, permissions, timeouts, safe retry policy, and harness-enforced restrictions. |
+| Failure behavior | If work is already done, surface the evidence instead of duplicating it. Retry only safe transient failures. Stop rather than guess through ambiguity. |
+| Human boundary | Irreversible, reputational, financial, relational, or externally committing actions require explicit human approval. |
+
+**Invariant: reality is checked immediately before work, and execution does not certify its own success.**
+
+Status: bounded internal action and automatic drafting are **Live**. A background orchestrator for larger bounded work is **Optional**. External commitments remain **Human-only**.
+
+### 8. Notifications
+
+Notifications allocate scarce human attention. Producers submit candidate notices, but they do not choose their own delivery lane.
+
+| Contract | Definition |
+|---|---|
+| Responsibility | Decide whether a candidate becomes a real-time interrupt, digest item, dashboard item, or machine log. |
+| Inputs | Candidate notices from tasks, actions, verification, memory, and operations. |
+| Outputs | A lane decision, delivered notice or buffered item, suppression receipt, and notify-once record. |
+| Dependencies | One shared sender, source registry, stable content keys, per-source budgets, a global flood ceiling, and working-hours policy. |
+| Failure behavior | If eligibility or policy cannot be evaluated, hold or demote to digest. Never let a policy failure spray unsolicited messages. |
+| Human boundary | The human sets interruption tolerance. Direct replies to deliberate requests are distinct from unsolicited alerts. |
+
+**Invariant: no notification policy decision means no unsolicited interrupt.**
+
+Status: the shared policy, source registry, repeat suppression, budgets, digest fallback, and volume review are **Live**.
+
+### 9. Verification
+
+Verification compares claimed state with independent evidence. A successful executor report is evidence to inspect, not proof of completion.
+
+| Contract | Definition |
+|---|---|
+| Responsibility | Probe source systems, compare expected and observed state, and reconcile drift. |
+| Inputs | Action receipt, task expectation, current source state, and prior verification. |
+| Outputs | Verified completion, correction, question, safe retry request, or operational alarm. |
+| Dependencies | Independent probes, confidence thresholds, a reconciliation cadence, and notify-once alarms. |
+| Failure behavior | No evidence means not verified. A failed probe or judge is an operational error, not a finding about the task. Low-confidence results become questions. |
+| Human boundary | Ambiguous, subjective, or relational completion requires human certification. |
+
+**Invariant: the component that acts does not certify its own result.**
+
+Status: dedicated reconciliation and confidence-gated correction are **Live**. Shadow verification is **Optional** for evaluating new checks safely.
+
+### 10. Memory and retrieval
+
+Memory turns selected operational history into attributable context. Chat history is not memory, and a search index is not the source of truth.
+
+| Contract | Definition |
+|---|---|
+| Responsibility | Distill governed events into facts, narratives, and entity context; retrieve bounded support for later decisions. |
+| Inputs | Normalized events, verified facts, human corrections, and retention policy. |
+| Outputs | Durable facts, narratives, archives, a rebuildable search index, and retrieved context with source references. |
+| Dependencies | Provenance, retention classes, privacy rules, citation guard, guarded file writes, and curator policy. |
+| Failure behavior | Empty retrieval refuses without a model call. Invalid references are removed. A damaged index rebuilds from authoritative files. |
+| Human boundary | The human controls privacy, retention exceptions, factual corrections, and whether a suggested procedure becomes a skill or automation. |
+
+**Invariant: retrieved context must be grounded in durable memory, and memory mutations stay inside their guarded boundary.**
+
+Status: source locators, class-based retention, guarded curation, resolvable citations, and ranked full-text retrieval are **Live**. Semantic citation verification and complete live source re-fetch are **Designed, not live**.
+
+### 11. Operations and deployment truth
+
+Operations keeps every loop running and distinguishes written software from working software. Code can be correct in a repository and absent from the operating system.
+
+| Contract | Definition |
+|---|---|
+| Responsibility | Reconcile declared, installed, loaded, and recently exercised components; run health probes and bounded recovery. |
+| Inputs | Job declarations, scheduler state, execution evidence, health probes, and logs. |
+| Outputs | Canary results, fleet discrepancies, bounded retries, and repair-lane items. |
+| Dependencies | Scheduler, deployment inventory, health checks, shadow mode, rollback path, and freshness records. |
+| Failure behavior | Stay silent when healthy. Alarm once on actionable drift. Do not call merged, installed, or enabled work live without execution evidence. |
+| Human boundary | The human approves activation, rollback, policy changes, expanded sensing, and higher autonomy. |
+
+**Invariant: deployment status is a reconciled state, not a claim made by the component being checked.**
+
+Status: dependency canaries, scheduled-fleet reconciliation, and deployment-truth checks are **Live**.
+
+## Six operating loops
+
+The layers become useful when composed into closed loops. Each loop has a trigger, a durable checkpoint, a stop condition, a failure default, and a human escalation point.
+
+### Loop 1: Capture to context
+
+This loop turns an allowed source change into a deduplicated event and a bounded evidence packet.
+
+```mermaid
+flowchart LR
+    S["Source adapter<br/>Live"]:::live --> PG{"Privacy gate<br/>Live"}:::live
+    OS["Additional source adapter<br/>Optional"]:::optional --> PG
+    PG -->|allowed| N["Normalize, timestamp, deduplicate<br/>Live"]:::live
+    PG -->|denied| SKIP["Skip with aggregate audit record<br/>Live"]:::live
+    N --> PROV["Attach pointer-only provenance<br/>Live"]:::live
+    PROV --> EL[("Event ledger<br/>Live")]
+    EL --> CA["Context assembler<br/>Live"]:::live
+    RS[("Task state and retrieved memory<br/>Live")] --> CA
+    CA --> CP["Bounded context packet<br/>freshness and missing-source markers<br/>Live"]:::live
+    N -->|malformed or uncertain| Q["Quarantine or review queue<br/>Human-only decision"]:::human
+
+    classDef live fill:#E0F61F,stroke:#1D1D1C,color:#1D1D1C
+    classDef optional fill:#FFFFFF,stroke:#777777,color:#1D1D1C,stroke-dasharray: 5 5
+    classDef human fill:#1D1D1C,stroke:#1D1D1C,color:#FFFFFF
+```
+
+- **Trigger:** a permitted source change or deliberate human capture.
+- **Durable checkpoint:** the normalized event ledger.
+- **Stop condition:** a bounded context packet, a privacy skip, or a quarantine record.
+- **Failure default:** no task or action without a valid event.
+- **Human escalation:** source permission and uncertain routing.
+
+### Loop 2: Context to task
+
+This loop turns evidence into governed work without allowing model output to create tasks directly.
+
+```mermaid
+flowchart LR
+    C["Context packet<br/>Live"]:::live --> J["Model judgment<br/>proposal, confidence, uncertainty<br/>Live"]:::live
+    J --> SV["Schema-enforced model output<br/>Designed, not live"]:::designed
+    J --> P{"Deterministic policy gate<br/>Live"}:::live
+    SV -. future input .-> P
+    P -->|not useful| SUP["Suppress with receipt<br/>Live"]:::live
+    P -->|lower-attention pattern| DIG["Digest suggestion<br/>Live"]:::live
+    P -->|eligible| D{"Single task-creation gate<br/>identity, likely match, uncertain review<br/>Live"}:::live
+    D -->|duplicate| AN["Annotate existing task<br/>Live"]:::live
+    D -->|new| T[("Append-only task state<br/>Live")]
+    P -->|commitment or material uncertainty| H["Human approval<br/>Human-only"]:::human
+    H --> D
+
+    classDef live fill:#E0F61F,stroke:#1D1D1C,color:#1D1D1C
+    classDef designed fill:#FFFFFF,stroke:#777777,color:#1D1D1C,stroke-dasharray: 5 5
+    classDef human fill:#1D1D1C,stroke:#1D1D1C,color:#FFFFFF
+```
+
+- **Trigger:** a context packet that may imply useful follow-through.
+- **Durable checkpoint:** a task event, suppression receipt, or digest decision.
+- **Stop condition:** the proposal has an explicit governed disposition.
+- **Failure default:** preserve the proposal and create no task if parsing or policy fails.
+- **Human escalation:** external commitments, sensitive relationship decisions, and unresolved material uncertainty.
+
+### Loop 3: Task to action
+
+This loop performs authorized work only after checking current reality.
+
+```mermaid
+flowchart LR
+    T[("Authorized task state<br/>Live")] --> AU{"Autonomy tier<br/>Live"}:::live
+    AU -->|human-only| H["Human approves or acts<br/>Human-only"]:::human
+    AU -->|draft or reversible| RC["Reality check<br/>already done, draft exists, state changed?<br/>Live"]:::live
+    H --> RC
+    RC -->|already satisfied| R["Record evidence and surface receipt<br/>Live"]:::live
+    RC -->|not satisfied| A["Bounded action adapter<br/>Live"]:::live
+    A --> AR[("Action receipt and artifact<br/>Live")]
+    A -->|uncertain| U["Record uncertainty and stop<br/>Live"]:::live
+    A -->|large but bounded work| BG["Background orchestrator<br/>Optional"]:::optional
+    BG --> AR
+
+    classDef live fill:#E0F61F,stroke:#1D1D1C,color:#1D1D1C
+    classDef optional fill:#FFFFFF,stroke:#777777,color:#1D1D1C,stroke-dasharray: 5 5
+    classDef human fill:#1D1D1C,stroke:#1D1D1C,color:#FFFFFF
+```
+
+- **Trigger:** an authorized task transition.
+- **Durable checkpoint:** an action receipt, artifact, existing-work receipt, or uncertainty record.
+- **Stop condition:** bounded work completed, already satisfied, or explicitly stopped.
+- **Failure default:** leave the task open and retry only safe, observable operations.
+- **Human escalation:** sending, pricing, promises, destructive changes, and relational commitments.
+
+### Loop 4: Action to verification
+
+This loop distinguishes a reported result from an independently observed result.
+
+```mermaid
+flowchart LR
+    A[("Action receipt and expected state<br/>Live")] --> P["Independent source probe<br/>Live"]:::live
+    P --> R{"Expected state observed?<br/>Live"}:::live
+    R -->|yes| C["Record verified completion<br/>Live"]:::live
+    R -->|no, high confidence| FIX["Correct task state or request safe retry<br/>Live"]:::live
+    R -->|ambiguous| H["Human certification or question<br/>Human-only"]:::human
+    P -->|probe failed| OP["Operational error<br/>alarm once, no false finding<br/>Live"]:::live
+    SH["Shadow verifier<br/>Optional"]:::optional -. compares without changing state .-> R
+    C --> T[("Task state<br/>Live")]
+    FIX --> T
+    H --> T
+
+    classDef live fill:#E0F61F,stroke:#1D1D1C,color:#1D1D1C
+    classDef optional fill:#FFFFFF,stroke:#777777,color:#1D1D1C,stroke-dasharray: 5 5
+    classDef human fill:#1D1D1C,stroke:#1D1D1C,color:#FFFFFF
+```
+
+- **Trigger:** an action receipt, an open-task reconciliation pass, or a human completion claim.
+- **Durable checkpoint:** a verifier verdict with evidence and confidence.
+- **Stop condition:** verified completion, correction, safe retry request, human question, or system-fault record.
+- **Failure default:** probe failure does not prove success or failure.
+- **Human escalation:** low-confidence, relational, or subjective completion.
+
+### Loop 5: Signal to notification
+
+This loop routes every candidate notice through one attention policy.
+
+```mermaid
+flowchart LR
+    S["Candidate signal from any component<br/>Live"]:::live --> E["Eligibility judgment<br/>does a human need this?<br/>Live"]:::live
+    E --> P{"Shared deterministic notification policy<br/>Live"}:::live
+    P --> REG["Source registry and lane assignment<br/>Live"]:::live
+    REG --> REP{"Content-key repeat ledger<br/>Live"}:::live
+    REP --> B{"Per-source budget and global flood ceiling<br/>Live"}:::live
+    B -->|urgent and within policy| RT["Real-time interrupt<br/>Human attention"]:::human
+    B -->|deferred, repeated, unknown, or over budget| DG["Digest<br/>Live"]:::live
+    B -->|visible, not interrupting| DB["Dashboard<br/>Live"]:::live
+    B -->|machine concern only| LG["Log and repair queue<br/>Live"]:::live
+    P -->|policy unavailable| HOLD["Hold or demote, never spray<br/>Live"]:::live
+
+    classDef live fill:#E0F61F,stroke:#1D1D1C,color:#1D1D1C
+    classDef human fill:#1D1D1C,stroke:#1D1D1C,color:#FFFFFF
+```
+
+- **Trigger:** a candidate notice from any layer.
+- **Durable checkpoint:** the lane decision and content-key ledger record.
+- **Stop condition:** delivery, buffering, suppression, or repair routing.
+- **Failure default:** fail closed for unsolicited interruption and preserve the item for digest or repair.
+- **Human escalation:** only when policy says human attention or authority is required.
+
+Selected signals may use model judgment to decide whether a human needs the information. Lane selection, repeat suppression, source registration, working hours, per-source budgets, and the global flood ceiling remain deterministic.
+
+### Loop 6: Events to memory
+
+This loop turns operational history into attributable, retrievable memory.
+
+```mermaid
+flowchart LR
+    E[("Normalized events with source locators<br/>Live")] --> R{"Retention and privacy class<br/>Live"}:::live
+    R --> D["Distill facts and daily narratives<br/>Live"]:::live
+    D --> CG["Citation guard<br/>references must resolve<br/>Live"]:::live
+    CG --> M[("Authoritative file memory<br/>facts, narratives, entity context, archives<br/>Live")]
+    M --> I[("Rebuildable ranked full-text index<br/>Live")]
+    I --> Q["Retrieve bounded context<br/>Live"]:::live
+    Q -->|zero results| REF["Refuse without a model call<br/>Live"]:::live
+    Q -->|results| A["Answer from retrieved context<br/>source list and citation instructions<br/>Live"]:::live
+    M --> C["Guarded curator<br/>archive, merge, suggest procedures<br/>Live"]:::live
+    C -->|suggestion only| H["Human decides whether to build<br/>Human-only"]:::human
+    SV["Semantic citation verification<br/>Designed, not live"]:::designed -. future check .-> CG
+    RF["Complete live source re-fetch<br/>Designed, not live"]:::designed -. future resolver .-> A
+
+    classDef live fill:#E0F61F,stroke:#1D1D1C,color:#1D1D1C
+    classDef designed fill:#FFFFFF,stroke:#777777,color:#1D1D1C,stroke-dasharray: 5 5
+    classDef human fill:#1D1D1C,stroke:#1D1D1C,color:#FFFFFF
+```
+
+- **Trigger:** normalized events that pass retention and privacy policy.
+- **Durable checkpoint:** authoritative file memory with provenance references.
+- **Stop condition:** durable memory, archive action, refusal, or retrieved support.
+- **Failure default:** refuse on empty retrieval, remove dangling reference markers, and rebuild a damaged index from files.
+- **Human escalation:** privacy exceptions, factual corrections, retention exceptions, and procedure-to-skill decisions.
+
+Messaging privacy is enforced before history is fetched. Denied conversations are skipped, machine-authored content is filtered, assistant-operated spaces are excluded, and only aggregate skip facts reach logs. These controls prevent private collection and feedback loops rather than trying to clean them up after persistence.
+
+## Cross-cutting controls
+
+Some rules constrain several layers at once. They should be implemented as shared controls, not repeated conventions.
+
+| Control | System rule | Default on failure |
+|---|---|---|
+| One writer per state store | Each durable mutable store has one authoritative write interface. Other components submit transitions through it. | Reject competing writes and retry through the owner. |
+| Gated task creation | Every candidate passes through the same deterministic identity, likely-match, and uncertain-band review sequence. | Annotate or hold rather than create a second task. |
+| Shared notification policy | Producers submit candidates. Only the shared policy selects interrupt, digest, dashboard, or log. | Demote or hold. Never bypass policy. |
+| Interrupt budgets | Real-time attention has per-source limits plus a system-wide flood ceiling. | Overflow becomes digest or dashboard state. |
+| Notify-once ledgers | Repeat alarms use stable content keys tied to the underlying condition. A materially changed condition gets a new decision. | Suppress repeats until the state changes. |
+| Reality checks | Inspect the destination system immediately before doing work. | Surface existing work and do not duplicate it. |
+| Independent verification | Executors do not certify their own success. | Leave state unverified or ask a human. |
+| Shadow mode | New sensors, judges, policies, and reconcilers observe before they may mutate state. | Record comparisons only. |
+| Canaries | Safe probes exercise critical dependencies and end-to-end paths. Healthy checks stay silent. | Alarm once on an actionable failure. |
+| Deployment truth | Reconcile declared, installed, loaded, enabled, and recently exercised components. | Report drift and do not call the change live. |
+| Privacy gates | Deny sensitive sources before fetch or persistence and filter machine feedback loops. | Skip capture and retain only aggregate audit facts. |
+| Human-only commitments | The system may prepare but may not send, promise, price, publish sensitive material, or certify relational intent. | Produce a draft or approval request. |
+
+### Fail open or fail closed
+
+Failure behavior is a consequence decision, not a universal preference.
+
+1. If a false positive could spend money, expose data, interrupt a person, create duplicate work, or make a commitment, fail closed.
+2. If the operation is internal, reversible, independently observable, and cheaper to repair than to omit, it may fail open with a visible missing-context marker.
+3. If neither test is clear, hold and ask.
+
+This means privacy gates, external action, task creation, and unsolicited interruption fail closed. Selected enrichment and non-consequential logging may continue with partial context, but they cannot claim completeness.
+
+## Human authority map
+
+"Human in the loop" is too vague to be useful. The boundary should name what the machine can do, what it can prepare, and what only a person can certify.
+
+| System may do | System may prepare but not complete | Human certifies |
+|---|---|---|
+| Observe approved sources, normalize events, retrieve context, suppress noise, create governed internal state, perform proven-safe reversible internal updates, draft artifacts, and reconcile objective state | External messages, offers, prices, commitments of another person's time, sensitive publication, destructive changes, expanded data access, and a new autonomy tier | Relational intent, ambiguous completion, sensitive factual corrections, privacy exceptions, activation, rollback, and every external commitment |
+
+Human authority is exercised through policy and task state, not through informal hope that the model will remember a rule.
+
+## Reference-system status
+
+As of July 10, 2026, the task-creation chokepoint, shared notification policy, promotion and demotion from response evidence, dedicated reconciliation, fleet-truth checks, and core memory pipeline are **Live**.
+
+The memory pipeline includes governed operational sensors, pointer provenance, class-based retention, guarded curation, resolvable references, and rebuildable ranked full-text retrieval. Some source and action adapters remain **Optional** or deferred.
+
+Schema-enforced model output at every judgment boundary, semantic citation verification, and complete live primary-source re-fetch are **Designed, not live**. An installed or enabled component is not described as live until operating evidence shows that it has run successfully in its intended environment.
+
+Fast-moving counts, exact schedules, and machine placement are operational snapshots rather than architecture. The dated package snapshot belongs in [README.md](README.md).
+
+## Failure and recovery
+
+Five rules summarize the system's default posture:
+
+1. No event, no downstream decision.
+2. No permission, no action.
+3. No independent evidence, no verified completion.
+4. No notification policy decision, no unsolicited interrupt.
+5. No retrieved support, no memory-grounded answer.
+
+Recovery is a state transition, not repeated prompting. The system retries bounded transient failures, quarantines malformed input, records ambiguity, reconciles claims with source reality, and alarms once when the automation itself needs repair. It stays silent when healthy.
+
+## Where to go next
+
+- Follow [build-your-own.md](build-your-own.md) for a phased construction sequence.
+- Read [sensorium.md](sensorium.md) for the memory and provenance subsystem.
+- Read [design-principles.md](design-principles.md) for the compact rules behind these controls.
+- Use [evolution.md](evolution.md) for shipped, experimental, excluded, and open work.
+- Treat [history.md](history.md) and [war-stories.md](war-stories.md) as optional evidence, not current architecture.
