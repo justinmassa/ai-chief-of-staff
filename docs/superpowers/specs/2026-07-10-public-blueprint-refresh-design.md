@@ -1,7 +1,7 @@
 # Public AI Chief of Staff Blueprint Refresh
 
-**Date:** July 10, 2026  
-**Target:** `justinmassa/ai-chief-of-staff`  
+**Date:** July 10, 2026
+**Target:** `justinmassa/ai-chief-of-staff`
 **Source of truth:** the private production repository, used only for factual verification
 
 ## Purpose
