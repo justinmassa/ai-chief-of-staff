@@ -1,79 +1,178 @@
-# Sensorium: The System Grows Senses
+# Sensorium: Memory for an Operational System
 
-*Added July 4, 2026, one day after the five-month retrospective declared construction season over. The [epilogue in history.md](history.md#epilogue-the-system-grows-senses-july-4) has opinions about that timing; this file explains the organ itself.*
+An AI chief of staff can remember a conversation and still forget the work.
 
-For five months the system only knew what flowed through three pipes: meeting transcripts, the email it was asked to gate, and the task desk. Everything else about the operator's working day (what he read, what changed on his calendar, what he touched, what he browsed) evaporated every night. Sensorium is the memory-extraction organ: passive sensors watching those streams, an append-only event log, a nightly distiller, and durable memory stored as plain files with a query CLI on top. It was built in a day (a second coding agent drafted, the resident assistant reviewed and merged) on the parent system's exact motto: **code for structure, AI for intelligence.** Dumb sensors emit events. All judgment lives in editable prompts. Memory is files, not a database.
+Chat history preserves what happened inside one exchange. Operational memory must connect what happened across email, calendar changes, meetings, documents, browser activity, messaging, and agent work. Much of that context never becomes a task or a transcript. Without a memory subsystem, it disappears between sessions.
 
-## The pipeline
+Sensorium turns selected work events into durable, searchable memory. It senses approved sources, filters them before writing, converts their different formats into one event stream, distills the useful parts into plain files, and retrieves only what those files can support. A periodic curator keeps that memory useful without silently rewriting history.
+
+This is not a complete record of a person or an attempt to make every action observable. Selective capture is part of the design. So are refusal, provenance, retention, and human control.
+
+## Memory is not chat history
+
+Chat history serves conversational continuity. It helps an assistant resume a thread, recover recent instructions, and avoid asking the same question twice. Its natural boundary is the conversation that produced it.
+
+Operational memory serves a different job. It must answer questions that cross tools and time:
+
+- What commitment was made, and where did it come from?
+- What changed since the last review?
+- What is the current state of a relationship, project, or open loop?
+- Which source should a person inspect before acting?
+
+That requires more than storing transcripts. The system must decide what to sense, preserve the source trail, separate raw evidence from distilled memory, and decline to answer when retrieval does not support a response.
+
+Sensorium therefore operates as its own subsystem, with its own inputs, files, controls, failure behavior, and maintenance loop.
+
+## The loop, from sensing to curation
 
 ```mermaid
 flowchart LR
-    subgraph S["Passive sensors (working hours)"]
-        E["email"]
-        C["calendar deltas"]
-        T["meeting transcripts"]
-        B["browser extension<br/>(capture tiered per domain)"]
-    end
-    RCV["loopback-only receiver<br/>(token lives solely in the<br/>installed job definition)"]
-    B --> RCV
-    LOG[("append-only event log<br/>one JSONL file per source per day<br/>raw retention: 30 days")]
-    E --> LOG
-    C --> LOG
-    T --> LOG
-    RCV --> LOG
-    LOG --> A["Stage A, nightly:<br/>one compressor per source (mid model)<br/>filters noise, emits candidate facts"]
-    A --> SY["Stage B: synthesizer (big model)<br/>dedups facts, writes the day's narrative,<br/>updates entity dossiers,<br/>asks up to 4 gap questions"]
-    SY --> MEM[("memory = plain files<br/>daily narratives (markdown)<br/>typed facts (JSONL)<br/>entity dossiers (markdown)")]
-    SY --> BRIEF["one line to the morning digest"]
-    MEM --> IDX["full-text index<br/>(a cache; rebuilds from the files)"]
-    IDX --> CLI["mem CLI:<br/>search / ask (cited) / entity / day"]
-    MEM -.-> CUR["weekly curator<br/>(write-guarded to its own data dir;<br/>archives, never deletes)"]
-    CUR -.-> MEM
+    S["Approved source categories"] --> F["Filter before capture"]
+    F --> N["Normalize into append-only events"]
+    N --> D["Distill by source, then synthesize"]
+    D --> M["Durable file memory"]
+    M --> I["Rebuildable full-text index"]
+    I --> R["Retrieve relevant context"]
+    R --> A["Answer from context or refuse"]
+    M --> P["Trace facts and narratives to recorded sources"]
+    N --> T["Apply retention by source class"]
+    M --> C["Curate, archive, and refresh"]
+    C --> M
 ```
 
-The pieces, in the order the data meets them:
+The loop has nine distinct jobs.
 
-- **Sensors are dumb on purpose.** Email (sent plus meaningful received; a model call filters newsletter and receipt noise, not a regex). Calendar *deltas* (added, removed, moved, attendee changes), sensed live because intent signals cannot be reconstructed retroactively. Meeting transcripts, reusing the folder the main pipeline already watches. And the browser, via an extension that can only talk to a loopback receiver on the same machine. Each sensor emits events in one shared schema and does zero interpretation.
-- **The event log is append-only and idempotent.** One JSONL file per source per day; every event carries a dedup key, so a sensor re-run writes nothing new. Raw events are pruned at 30 days. The distilled layer persists; the raw sensory feed does not.
-- **The distiller runs nightly, in two stages.** Stage A: one compressor per source (mid-tier model, chunked) turns the day's events into candidate facts plus a source summary. Stage B: a synthesizer (big model) merges the candidates with the matched entity dossiers and yesterday's narrative, then writes the day's narrative, deduplicated typed facts (commitment, decision, state change, activity, open loop, preference, answer), dossier updates, and up to four "gap questions" worth a human answer. One summary line lands in the morning digest.
-- **Memory is files.** Daily narratives as markdown. Facts as JSONL. One dossier per entity, with a running "current state" section and dated log blocks. The full-text index is a cache that rebuilds from the files at any time: the files are the source of truth, so losing the index costs a rebuild, not memories.
-- **The `mem` CLI reads it back.** Search (full text), ask (a model answers over the retrieved facts and cites fact ids), entity, day, health. One behavior worth copying: on zero retrieved facts, `ask` short-circuits and says memory has nothing, without ever calling the model. An empty memory that guesses would be a confident liar; the refusal is a feature, and it is enforced in code, not requested in a prompt.
+1. **Sense.** Source-specific collectors observe approved categories such as email, calendar changes, meeting transcripts, browser activity, document changes, selected messaging, and agent-session summaries. Each collector knows how to read one source. It does not decide what the day meant.
 
-## Privacy is the architecture, not a setting
+2. **Normalize.** Every accepted observation becomes a small event in a shared shape. Events are append-only and carry a stable deduplication key, so rerunning a collector does not create a second copy of the same observation.
 
-This thing watches a person work. That is the point, and it is why the privacy design is load-bearing rather than bolted on:
+3. **Distill.** A first pass compresses each source separately and removes routine noise. A second pass combines the useful candidates with recent memory, producing a daily narrative, typed facts, entity updates, and a small set of questions where a human answer would close an important gap.
 
-- **Per-domain capture tiers** for the browser sensor: `full` (page text, trimmed to a small excerpt), `presence` (title and URL only), `fact` (origin only: memory may know "he was at the bank," never what was on the page), `ignore` (nothing at all, not even presence). Unknown domains default to `presence`, not `full`.
-- **Financial sites and webmail never capture content**, by tier. **No screenshots, ever.** No keylogging, no form values. Capture also requires sustained visible dwell (about 45 seconds), so a tab flicked past is never sensed at all.
-- **Extraction is source-gated.** Page text is read only on `full`-tier pages (plus long-form article pages, which capture a gist). The `fact` and `ignore` tiers never read page content in the first place: what is not captured cannot leak downstream, no matter what later stages do.
-- **Raw events stay on local disk**, are never committed anywhere, and are pruned at 30 days.
-- **The receiver is loopback-only**, and its bearer token lives solely in the installed job definition: not in the repo, not in a dotfile. The secret exists in exactly one place, the running service's own configuration.
-- **The tier table is one editable JSON file.** Changing what the system is allowed to sense is an edit, not a deploy: the same improves-without-deploys property as the interrupt bar.
+4. **Store.** The durable memory layer uses plain files: daily narratives, structured fact records, entity dossiers, human answers, procedure observations, and archived facts. These files are the authority.
 
-## Trust carried into the new organ on day one
+5. **Index.** A ranked full-text index is built from the memory files. It covers narratives, facts, and entity dossiers. The index improves recall speed, but it owns no memory. If it is lost or corrupted, the system rebuilds it from the files.
 
-Five months of trust scars shaped this subsystem before it drew its first breath:
+6. **Retrieve.** Search returns matching memory records. Question answering receives only the retrieved context, not unrestricted access to the rest of the system.
 
-- **The weekly curator is write-guarded in code.** It merges duplicate facts, folds resolved open loops, and refreshes dossiers, and every write path asserts it is inside the memory's own data directory; a test intercepts file-write calls to prove no write can land anywhere else. It archives; it never deletes.
-- **Skill candidates are suggestions, never files.** When the curator notices the same procedure three or more times in two weeks, it says so in chat. It cannot create a skill, an automation, or a prompt file. The human gate (the entire career of [principle 1](design-principles.md)) was carried into the new organ on day one, without argument.
+7. **Cite.** Facts retain references to supporting events. Daily narratives point to durable fact records. Retrieval also exposes the records it used so a person can inspect the trail.
 
-## Honest status
+8. **Retain.** Raw events follow source-aware retention rules. Events that can be recovered from an external system may expire after the retention window. Events that are themselves the only usable copy are preserved.
 
-Days old. Do not mistake this section for modesty; it is the accurate part.
+9. **Curate.** A periodic curator merges duplicates, closes resolved loops, refreshes current-state summaries, and moves stale records into an archive. It archives evidence rather than destroying it.
 
-- Seven scheduled jobs live: the sensors, the nightly distiller, a retention sweep, the weekly curator, and the receiver daemon. A two-week backfill (email and transcripts only) seeded 13 daily narratives, 170 facts, and 75 entity dossiers before go-live.
-- **One sensor is already benched.** The drive-activity sensor shipped, sensed garbage, and was unloaded the same day (the second lesson below).
-- Two chat-network sensors are stubs awaiting access tokens; a third has no clean local data source yet and stays stubbed.
-- The memory begins in late June. Ask it about anything older, or anything that happened in git rather than in email and meetings, and it will tell you it has nothing. That refusal is behaving as designed.
+These jobs stay separate for a reason. A collector should not infer a commitment. A search index should not become the source of truth. A model should not invent an answer because retrieval returned nothing.
 
-## Two lessons from day one
+## Files are the authority
 
-The retrospective's core finding was that silent failure never leaves; it moves up an abstraction level. The new organ took less than a day to demonstrate it twice.
+Sensorium uses a database only as disposable search infrastructure. Durable memory remains in human-readable or line-oriented files.
 
-**1. The timezone that hid a day of email.** A hand-rolled date parse handled numeric timezone offsets but not named zones. Emails whose date headers ended in a zone *name* were silently filed into the folder for the wrong day, and the nightly distiller reads only the folder for the day it is distilling: those events would never have been read by anything, ever. Nothing errored; every exit code was green. It was caught within hours only because the deploy was verified with a real end-to-end run instead of a passing status, which is the deploy-drift lesson ([war story 4](war-stories.md)) back in a new costume. The fix: parse named zones properly, plus a regression test built around the cursed header. The rhyme: a hand-rolled parser that cannot say "I do not understand this" fails silently by design, which is [principle 7](design-principles.md)'s corollary wearing new clothes.
+That choice creates several useful boundaries:
 
-**2. The sensor that mistook the machinery for its operator.** The drive-activity sensor asked the shared drive for everything modified today and got exactly that: the assistant's own automated notes-file writes, compiled build artifacts, spreadsheet backup copies, folder churn. All of it recorded as the operator's activity: one backfilled day produced dozens of junk events and roughly two dozen junk facts about "edits" the human never made. Every noise battle of the first five months was fought at the *output* (what reaches the human); this was the first fought at the *input*, and the stakes are worse there, because garbage sensed becomes garbage remembered, permanently and searchably. The sensor was unloaded the same day and stays benched until it can tell the operator's hand from the machinery's (author and file-type filters before re-enabling). This incident bought the newest design principle: [sense selectively, or remember garbage](design-principles.md).
+- A person can inspect, back up, compare, or repair the authoritative memory without a special database tool.
+- The search layer can be rebuilt at any time.
+- Curation changes the durable files through guarded write paths, not hidden index state.
+- A search failure costs convenience, not memory.
 
-## Why this is not feature churn
+The current search layer is ranked full-text retrieval. It is not vector search and does not claim to understand semantic similarity beyond the text it indexes. That narrower design is easier to inspect and rebuild.
 
-The retrospective closed with "ledgers compound; features depreciate," then declared the next season activation, not construction. One day later, this subsystem existed. We think both statements survive contact: Sensorium is not a feature. It is a ledger, the largest one yet: append-only events in, durable files out, an index that rebuilds from the files. Whether it compounds is the next era's question, and the tests it must pass are the retrospective's own three: does the ledger compound, does it alarm on its own failures, and does the boundary hold.
+## Provenance and what a citation proves
+
+Memory is useful only when a reader can ask, "Why does the system believe this?"
+
+New events carry a typed, pointer-only locator back to their source. The locator contains only the information needed to navigate toward the source. It does not copy the source body. The system accepts only known locator shapes and excludes malformed or oversized locators before persistence.
+
+The trace then works in layers:
+
+```mermaid
+flowchart LR
+    NR["Narrative reference"] --> F["Durable fact"]
+    F --> E["Supporting event"]
+    E --> L["Source locator"]
+    L --> PS["Primary source or navigation instruction"]
+```
+
+Facts retain the events that support them. Daily narratives cite durable fact references. Before a narrative is written, a guard converts temporary references into durable ones and removes any marker that does not resolve to a known fact.
+
+That guard verifies reference existence and resolvability. It does not prove that the source semantically supports every word of the claim. A resolvable citation establishes traceability to a recorded fact, not independent truth.
+
+The source lookup surface has another limit. It can inspect retained local events and show a link or source-specific retrieval instruction. It does not yet perform a complete live re-fetch and semantic comparison for every source. Older events created before provenance support may have no locator. An externally backed event may also expire before its locator is preserved somewhere more durable, which can break the local fact-to-source walk. Long-term locator preservation remains open work.
+
+Question answering has a narrower citation contract than daily narratives. The model is instructed to cite fact references, and the retrieval source list is printed with the answer. Those answer-level citations do not pass through the narrative citation guard.
+
+## Grounded answers and refusal
+
+Retrieval should narrow what the model is allowed to claim.
+
+If a search returns zero records, Sensorium stops before calling a model and reports that memory has nothing on the topic. This is a code-enforced refusal.
+
+If retrieval returns records that still do not answer the question, the model is instructed to answer from the supplied context only and to refuse when that context is insufficient. This second boundary is instruction-governed rather than independently verified.
+
+The distinction matters. Empty-result refusal is deterministic. Judging whether nonempty context is relevant still depends on model behavior. The two boundaries are not equally enforced.
+
+## Privacy begins before the event log
+
+Filtering after capture is too late. By then the sensitive material already exists in the memory pipeline. Sensorium applies source-specific controls before an event is written.
+
+### Browser capture tiers
+
+Browser sensing uses four editable tiers:
+
+- **Full:** store a limited text excerpt and page metadata.
+- **Presence:** store that the page was visited without its body text.
+- **Origin only:** retain only the broad source category, not the page contents.
+- **Ignore:** capture nothing.
+
+Unknown sites default to presence rather than full capture. Sensitive categories do not permit content capture. Ignored pages are not read. Browser sensing excludes screenshots, keystrokes, and form values, and it requires sustained visible attention before recording a visit.
+
+### Messaging deny rules
+
+Selected messaging sources share an editable deny mechanism. A conversation can be excluded by a stable source reference or by a name pattern. Denied conversations are skipped before message history is fetched, so their contents never enter the event log. Operational logs record only aggregate skip counts.
+
+Assistant-operated conversation spaces are excluded by default. Bot-authored messages are filtered, and repeated notices carry stable deduplication keys. These controls keep the system from re-ingesting its own briefs, alerts, and replies as new facts about the world.
+
+### Local capture and retention
+
+Raw events stay in local, uncommitted storage. Retention depends on whether another durable source exists:
+
+- **Externally recoverable events** may be pruned after the configured retention window because the originating system remains the primary record.
+- **Self-primary events** persist because the local event is the only usable copy. This class includes captures whose source may disappear, human answers recorded only in Sensorium, and messaging records that do not yet support reliable round-trip retrieval.
+
+Distilled narratives, facts, entity dossiers, and fact archives remain durable file memory.
+
+## Curation without silent history rewriting
+
+Accumulating facts is easy. Keeping them useful is harder.
+
+The curator periodically reviews active memory. It can merge duplicate facts, mark resolved open loops, refresh an entity's current-state summary, and move stale facts into an archive with a reason. Archived facts remain available as evidence.
+
+All memory mutations are code-guarded to the Sensorium data area. Outbound notices use the system's shared notification service, so the write boundary applies to memory changes rather than every side effect of a curator run.
+
+The curator can also notice a repeated procedure and suggest that it may deserve a reusable skill. That is a suggestion only. It cannot create a skill, automation, or prompt file. The frequency threshold is curator policy, not a separate code-level invariant.
+
+## Current status
+
+Status below is current as of **July 10, 2026**. "Live" means implemented and active in the installed subsystem. "Limited" means active behavior with a material boundary. "Experimental" means useful behavior that remains policy-driven or is still being evaluated. "Deliberately disabled" means the component is kept out of the live flow on purpose.
+
+| Source or capability | Status | Current boundary |
+|---|---|---|
+| Email, calendar deltas, and meeting-transcript sensing | Live | Collectors normalize approved work events; distillation removes routine noise. |
+| Tiered browser sensing | Live | Capture depth is source-specific, sensitive categories are restricted, and ignored pages are not read. |
+| Cloud-document content diffs | Live | A noisy activity-list design was replaced with filtered capture of substantive changes in supported document types. |
+| Provider-specific team messaging | Live | Selected providers are active behind shared pre-fetch deny rules and bot filtering. |
+| Agent-session summaries | Live | Compact work summaries enter the event stream; they are not a publication of raw session history. |
+| File memory and ranked full-text retrieval | Live | Files are authoritative; the index is a rebuildable cache rather than semantic or vector memory. |
+| Empty-result refusal | Live | Zero retrieval stops before a model call. |
+| Source locators and narrative fact references | Limited | New records are traceable, but older events may lack locators and semantic support is not independently verified. |
+| Primary-source lookup | Limited | It provides locators or retrieval instructions from retained events; complete live re-fetch is not implemented for every source. |
+| Nonempty-context refusal and answer citations | Limited | Both rely on model instructions; answer citations are not passed through the narrative citation guard. |
+| Procedure-to-skill suggestions | Experimental | The curator may suggest a reusable skill but cannot create one. |
+| Unified messaging adapter | Deliberately disabled | The generic adapter remains outside the installed flow until it can run with the required access and privacy controls. |
+| Additional enterprise messaging source | Deliberately disabled | Deferred until there is a clean, supportable capture path. |
+
+## The design principle
+
+Sensorium is a controlled memory loop, not a surveillance archive and not a database that happens to contain chat logs.
+
+The reusable pattern is simple: filter before writing, keep raw evidence separate from distilled memory, store authority in inspectable files, treat search as disposable infrastructure, preserve a source trail, refuse unsupported answers, and curate by archiving rather than erasing.
+
+The system becomes more useful as memory compounds. It remains trustworthy only if the boundaries compound with it.

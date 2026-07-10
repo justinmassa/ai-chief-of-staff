@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- ABOUTME: Single-file HTML slide deck: "Stafford: an AI chief of staff" for an AI hack party talk. Narrative rebuild, panel-reviewed copy, ~39 words/slide. -->
+<!-- ABOUTME: Single-file HTML slide deck: "An AI chief of staff." Narrative rebuild, panel-reviewed copy, about 39 words per slide. -->
 <!-- ABOUTME: Keyboard nav (arrows/space/home/end, hash jumps, "n" toggles presenter notes). No external dependencies required; fonts degrade to system mono. -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Stafford: an AI chief of staff</title>
+<title>An AI Chief of Staff</title>
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap");
 
@@ -227,7 +227,7 @@ body.show-notes .note { display: block; }
 <body>
 
 <div class="frame-top">
-  <span>stafford <span class="dot">//</span> ai chief of staff</span>
+  <span>ai chief of staff <span class="dot">//</span> public blueprint</span>
   <span id="topcount">01 / 15</span>
 </div>
 
@@ -236,10 +236,10 @@ body.show-notes .note { display: block; }
 <!-- 1 · TITLE -->
 <section class="slide" data-title="title">
   <div class="wrap">
-    <h1>STAFFORD<span class="cursor"></span></h1>
-    <h2 class="soft">an AI chief of staff</h2>
+    <h1>AI CHIEF OF STAFF<span class="cursor"></span></h1>
+    <h2 class="soft">a working public blueprint</h2>
     <p class="sub" style="margin-top: 10px;"><span class="hl">Claude Code in a trench coat</span></p>
-    <p class="foot" style="margin-top: 48px;">Justin Massa &middot; July 2026<br />15 slides &middot; five months &middot; one bug</p>
+    <p class="foot" style="margin-top: 48px;">Retrospective through July 3, 2026<br />current capability snapshot updated July 10</p>
     <p class="note">It runs my work life: Python, cron, and one very patient LLM.</p>
   </div>
 </section>
@@ -247,10 +247,10 @@ body.show-notes .note { display: block; }
 <!-- 2 · THE VERDICT -->
 <section class="slide" data-title="verdict">
   <div class="wrap">
-    <h2>Five months. One bug.</h2>
-    <p class="lead">Every failure we ever shipped was the same failure:<br />the system not checking its own work.</p>
+    <h2>Five months. One recurring bug.</h2>
+    <p class="lead">Across the retrospective, the recurring failure was<br />the system not checking its own work.</p>
     <p class="verdict">Silent failure doesn't die. <span class="acc">It gets promoted.</span></p>
-    <p class="sub">One bug, many disguises. Here's the evidence.</p>
+    <p class="sub">One recurring pattern, many disguises. Here is the evidence.</p>
     <p class="note">I spent five months learning that sentence. You're getting it in five minutes.</p>
   </div>
 </section>
@@ -258,22 +258,22 @@ body.show-notes .note { display: block; }
 <!-- 3 · WHAT IT IS -->
 <section class="slide" data-title="what-it-is">
   <div class="wrap">
-    <h2>Meetings in. Follow-through out.</h2>
-    <p class="line">Transcripts land in a folder. It files notes, lines up follow-ups, drafts emails.</p>
-    <p class="line">A pile of Python on two machines. Every judgment call is one LLM subprocess.</p>
-    <p class="line"><span class="acc">I always hold the send button.</span></p>
-    <p class="note">It drafts email but it's never sent one; sending is a human act, and that rule has survived everything.</p>
+    <h2>Meetings in. Selected follow-through out.</h2>
+    <p class="line">Transcripts land in a folder. The system files notes, stages selected follow-ups, and drafts email.</p>
+    <p class="line">Plain code owns schedules, ledgers, retries, and hard policy. Models handle classification, matching, drafting, review, and synthesis.</p>
+    <p class="line"><span class="acc">The human holds the send button.</span></p>
+    <p class="note">It can draft external email, but a human sends it. That remains a hard boundary.</p>
   </div>
 </section>
 
 <!-- 4 · NUMBERS -->
 <section class="slide" data-title="numbers">
   <div class="wrap">
-    <h2>Five months in production</h2>
-    <p class="line">34,000 lines of Python. 756 meetings processed. 969 tasks.</p>
-    <p class="line">Marginal LLM cost: <span class="acc">$0</span>. Flat-rate subscription, zero API keys.</p>
+    <h2>Current snapshot as of July 10, 2026</h2>
+    <p class="line">About 66,000 tracked implementation lines. About 760 transcripts processed. About 980 tasks.</p>
+    <p class="line">No metered LLM API usage in the active production path. Model calls use a flat-rate subscription.</p>
     <p class="line">One task ran <span class="acc">113 times</span>. Nobody asked it to.</p>
-    <p class="line">Tests through April: nearly none. Tests now: <span class="acc">757</span>.</p>
+    <p class="line">Tests through April: nearly none. Source-level tests now: <span class="acc">about 1,600</span>.</p>
     <p class="note">The top half is bragging, the bottom half is confession. And the 113? Our task runner's evil twin; we unplugged it.</p>
   </div>
 </section>
@@ -300,7 +300,7 @@ body.show-notes .note { display: block; }
     <p class="line">It pulled action items out of every meeting.</p>
     <p class="line">The post-it stack on my desk beat it.</p>
     <div class="lesson">It worked. Nobody checked whether it was WINNING.</div>
-    <p class="note">The code was never the problem; we drew the human-machine line in the wrong place. Deleting working features turned out to be our most stable design decision.</p>
+    <p class="note">The code itself was not the core problem; we drew the human-machine line in the wrong place. Deleting working features turned out to be our most stable design decision.</p>
   </div>
 </section>
 
@@ -309,22 +309,22 @@ body.show-notes .note { display: block; }
   <div class="wrap">
     <h2>Autonomy is earned with receipts</h2>
     <p class="line">Four rungs: do it, draft it, ask first, stay silent.</p>
-    <p class="line"><span class="ok">Promoted:</span> filing client notes, after 45 approvals and zero corrections.</p>
-    <p class="line"><span class="bad">Demoted:</span> proposal drafting. It went 0 for 7.</p>
-    <p class="note">Trust moved along one line the whole five months: the machine earned autonomy wherever it verified reality, and lost it wherever it guessed.</p>
+    <p class="line"><span class="ok">Promoted before July 3:</span> internal note filing, after 45 approvals and zero corrections.</p>
+    <p class="line"><span class="bad">Demoted July 9:</span> proposal drafting, after a 0-for-7 approval record.</p>
+    <p class="note">Trust can move in both directions. Logged outcomes can earn autonomy or take it away.</p>
   </div>
 </section>
 
 <!-- 8 · WAR STORY: THE FILTER -->
 <section class="slide" data-title="the-filter">
   <div class="wrap">
-    <h2>The weekend the filter turned itself off</h2>
-    <div class="term"><span class="dim">fri 19:04</span>   login expires. nobody notices
-<span class="dim">all wknd </span>   every "worth interrupting?" call errors out
-<span class="dim">         </span>   the error handler's default: <span class="bad">let it through</span>
-<span class="dim">mon 07:12</span>   the entire inbox sprays into chat</div>
-    <div class="lesson">Decide what failure means before it fails. Now it fails closed. Held beats sprayed.</div>
-    <p class="note">A held email just sits in the inbox; a sprayed channel can't be un-sprayed. And a dead filter looks exactly like no filter.</p>
+    <h2>The weekend the attention filter failed open</h2>
+    <div class="term"><span class="dim">dependency</span>   authentication fails
+<span class="dim">judgment  </span>   candidate messages cannot be judged
+<span class="dim">fallback  </span>   the old default: <span class="bad">let it through</span>
+<span class="dim">result    </span>   lower-attention output floods the alerting channel</div>
+    <div class="lesson">Decide what failure means before it fails. It now fails closed. Held beats sprayed.</div>
+    <p class="note">The failure mode was fail-open. It now fails closed, and an independent health check reports the broken dependency.</p>
   </div>
 </section>
 
@@ -356,12 +356,12 @@ body.show-notes .note { display: block; }
 <!-- 11 · WHAT ACTUALLY IMPROVED -->
 <section class="slide" data-title="what-improved">
   <div class="wrap">
-    <h2>The failures never got rarer</h2>
-    <p class="verdict" style="font-size: clamp(1.7rem, 4vw, 3.2rem); margin: 0 0 clamp(16px, 3vh, 30px);">The confessions got faster.</p>
+    <h2>The clearest improvement was detection speed</h2>
+    <p class="verdict" style="font-size: clamp(1.7rem, 4vw, 3.2rem); margin: 0 0 clamp(16px, 3vh, 30px);">The system confessed faster.</p>
     <p class="line"><span class="acc">March:</span> an outage ran two days unnoticed.</p>
     <p class="line"><span class="acc">June:</span> diagnosed the same weekend.</p>
     <p class="line"><span class="acc">July:</span> caught the same minute.</p>
-    <p class="note">Detection latency is the only metric that improved five months straight, and it's the one I'd optimize from day one.</p>
+    <p class="note">Detection latency improved across the retrospective, and it is the metric to optimize from day one.</p>
   </div>
 </section>
 
@@ -370,10 +370,10 @@ body.show-notes .note { display: block; }
   <div class="wrap">
     <h2>One more thing</h2>
     <p class="lead">We wrote it down: "silent failure moves up a level." Minutes later:</p>
-    <div class="term"><span class="dim">deploy</span>   hits a symlink from March
-<span class="dim">set -e</span>   kills it after the unload-everything step
-<span class="dim">result</span>   <span class="bad">half of production off. nothing looked broken</span>
-<span class="dim">caught</span>   <span class="ok">same minute.</span> checked the services themselves, not the deploy's word for it</div>
+    <div class="term"><span class="dim">deploy</span>   stops midway
+<span class="dim">state </span>   old services unload; the replacement is not installed
+<span class="dim">result</span>   <span class="bad">production is partly inactive without an obvious symptom</span>
+<span class="dim">caught</span>   <span class="ok">same minute.</span> checked the service fleet itself</div>
     <div class="lesson callback">The bug read the retro and applied for a promotion.</div>
     <p class="note">(slow down here, let the log breathe) We'd JUST written it down. This is the most Columbo thing that's ever happened to me.</p>
   </div>
@@ -398,8 +398,8 @@ body.show-notes .note { display: block; }
 <section class="slide" data-title="the-arc">
   <div class="wrap">
     <h2>We didn't teach it to succeed.<br />We taught it to notice.</h2>
-    <p class="line" style="margin-top: clamp(14px, 2.6vh, 26px);"><span class="hl">github.com/justinmassa/ai-chief-of-staff</span></p>
-    <p class="line">No code inside. Just the architecture and the scar tissue.</p>
+    <p class="line" style="margin-top: clamp(14px, 2.6vh, 26px);"><span class="hl">AI CHIEF OF STAFF PUBLIC BLUEPRINT</span></p>
+    <p class="line">No private production code. Just the architecture, boundaries, and lessons.</p>
     <p class="verdict" style="font-size: clamp(1.7rem, 4vw, 3.2rem); margin: clamp(16px, 3vh, 30px) 0 0;"><span class="acc">THANK YOU!</span></p>
     <p class="note">The scar tissue turned out to be the transferable part. Come find me, I'll talk about this for hours.</p>
   </div>
@@ -408,14 +408,14 @@ body.show-notes .note { display: block; }
 <!-- 15 · EPILOGUE (post-credits stinger) -->
 <section class="slide" data-title="epilogue">
   <div class="wrap">
-    <h2>Epilogue: it grew senses</h2>
+    <h2>Epilogue: memory arrived</h2>
     <div class="term"><span class="dim">$</span> mem ask "what shipped on july 3?"
 <span class="ok">memory has nothing on this.</span></div>
-    <p class="line" style="margin-top: clamp(14px, 2.6vh, 26px);">New this week: passive sensors, a nightly distiller, durable memory. It senses email and meetings.</p>
-    <p class="line">July 3 happened in git.</p>
+    <p class="line" style="margin-top: clamp(14px, 2.6vh, 26px);">Added July 4: selective sensors, nightly distillation, durable file memory, and rebuildable full-text search.</p>
+    <p class="line">That work happened in a source the memory did not capture.</p>
     <div class="lesson">It refused to guess.</div>
-    <p class="line" style="margin-top: clamp(14px, 2.6vh, 26px);">Ask it something live.</p>
-    <p class="note">Run a real mem ask on stage; live answers cite their sources by fact id. Names appear live; that's fine out loud, never on a slide.</p>
+    <p class="line" style="margin-top: clamp(14px, 2.6vh, 26px);">Use a pre-reviewed memory example.</p>
+    <p class="note">Use only a pre-run, pre-reviewed, anonymized result or a dedicated public demo corpus. Do not query private memory on stage. Explain that zero retrieval refuses before a model call. With nonempty retrieval, answer citations and insufficient-context refusal remain model-instructed rather than independently verified.</p>
   </div>
 </section>
 
@@ -450,7 +450,7 @@ body.show-notes .note { display: block; }
     bar.style.width = ((current + 1) / slides.length) * 100 + "%";
     if (pushHash !== false) {
       var t = slides[current].getAttribute("data-title");
-      if (t) { try { history.replaceState(null, "", "#" + t); } catch (err) { /* file:// may block this; nav still works */ } }
+      if (t) { try { history.replaceState(null, "", "#" + t); } catch (err) { /* local files may block this; nav still works */ } }
     }
   }
 
