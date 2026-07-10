@@ -2,18 +2,18 @@
 
 An AI chief of staff is a governed event-processing system. It turns permitted signals into evidence, proposed work, bounded action, verified state, and durable memory. It protects human attention and leaves consequential commitments with the person it serves.
 
-The main design unit is a closed loop with durable state, not a prompt or chatbot. Models interpret ambiguous language and propose meaning. Deterministic software controls permission, routing, identity, retries, and state transitions. Every consequential transition leaves an auditable record.
+The main design unit is a closed loop with durable state. Models interpret ambiguous language and propose meaning. Deterministic software controls permission, routing, identity, retries, and state transitions. Every consequential transition leaves an auditable record.
 
-This page describes the reusable architecture, not a reproducible copy of one private installation. Product names, machine topology, schedules, credentials, prompts, and source-specific configuration are deployment choices.
+This page describes the reusable architecture. Reproducing a private installation would require deployment choices withheld here, including product configuration, machine topology, schedules, credentials, and prompts.
 
 ## Status labels
 
 The diagrams and status notes use four labels:
 
-- **Live:** verified in the reference system as of July 10, 2026.
-- **Optional:** useful in some installations, but not required for the core loops.
-- **Designed, not live:** a documented direction that is not yet production behavior.
-- **Human-only:** a boundary the system may prepare for but may not cross.
+- Live: verified in the reference system as of July 10, 2026.
+- Optional: useful in some installations but not required for the core loops.
+- Designed, not live: a documented direction that is not yet production behavior.
+- Human-only: a boundary the system may prepare for but may not cross.
 
 ## The whole system
 
@@ -53,7 +53,7 @@ flowchart LR
     classDef external fill:#FFFFFF,stroke:#777777,color:#1D1D1C,stroke-dasharray: 5 5
 ```
 
-Notification is not the final step of every flow. It is one policy-controlled output used when the human is blocked, needs awareness, or must exercise authority. Most successful machine activity should end in durable state, not an interruption.
+Notification is a policy-controlled side effect used when the human is blocked, needs awareness, or must exercise authority. Most successful machine activity should update durable state quietly.
 
 ## Layer contracts
 
@@ -72,7 +72,7 @@ This layer observes permitted changes in the working world. It notices that some
 | Failure behavior | Preserve the cursor, retry only within a declared bound, and never invent a missing signal. A source that cannot be filtered safely stays off. |
 | Human boundary | The human chooses which domains may be sensed and can exclude a source, account, conversation, or capture class. |
 
-**Invariant: observation does not grant permission to store, interpret, or act.**
+Invariant: observation does not grant permission to store, interpret, or act.
 
 Status: **Live** for a governed set of operational sources. Additional adapters are **Optional**.
 
@@ -89,7 +89,7 @@ Event capture converts source-specific signals into one durable shape. It establ
 | Failure behavior | Reject or quarantine malformed input. A duplicate annotates existing state or becomes a no-op. Processing is serialized where concurrent writers could race. |
 | Human boundary | Ambiguous routing and sensitive classification can be held for review. The system does not guess a destination to keep the pipeline moving. |
 
-**Invariant: no valid event means no downstream decision.**
+Invariant: a valid event must precede every downstream decision.
 
 Status: **Live**, including durable deduplication and explicit unmatched outcomes.
 
@@ -106,7 +106,7 @@ Context assembly does the homework for one decision. It gathers only the evidenc
 | Failure behavior | Return partial context with explicit gaps. Never imply that a partial search is complete. Hold if a missing source is material to a consequential decision. |
 | Human boundary | A human can add context and must resolve material gaps before the system makes or represents a commitment. |
 
-**Invariant: a context packet distinguishes absent evidence from evidence of absence.**
+Invariant: a context packet distinguishes absent evidence from evidence of absence.
 
 Status: **Live**. Broader cross-system context is **Optional** and should be added source by source.
 
@@ -123,13 +123,13 @@ Judgment interprets the evidence. A model can classify, match, prioritize, draft
 | Failure behavior | Malformed, missing, or timed-out judgment creates no consequential state transition. Preserve the event for retry or review. |
 | Human boundary | Model judgment cannot grant permission, certify relational intent, or convert uncertainty into a commitment. |
 
-**Invariant: a model proposes; it does not authorize itself.**
+Invariant: a model proposes; deterministic policy authorizes.
 
 Status: model judgment is **Live**. Schema-enforced model output at every judgment boundary is **Designed, not live**.
 
 ### 5. Policy
 
-Policy turns a proposal into an allowed state transition. This is deterministic code, not another persuasive prompt.
+Policy turns a proposal into an allowed state transition. Deterministic code applies the rules after the model returns.
 
 | Contract | Definition |
 |---|---|
@@ -140,13 +140,13 @@ Policy turns a proposal into an allowed state transition. This is deterministic 
 | Failure behavior | Use an explicit fail-open or fail-closed default based on consequence. Unknown notification sources demote rather than interrupt. Unknown action classes hold. |
 | Human boundary | Sending, pricing, promises, sensitive relationship decisions, destructive changes, and expanded data access require human authority. |
 
-**Invariant: permission is a deterministic decision recorded separately from model judgment.**
+Invariant: permission is a deterministic decision recorded separately from model judgment.
 
 Status: the core policy chokepoints and bidirectional trust adjustment are **Live**. Trust may increase after consistent approval and decrease after dismissal or correction evidence.
 
 ### 6. Task state
 
-Task state is the authoritative record of proposed, active, blocked, completed, dismissed, and superseded work. It is a history of transitions, not a mutable list of model prose.
+Task state is the authoritative record of proposed, active, blocked, completed, dismissed, and superseded work. It preserves transition history instead of mutable model prose.
 
 | Contract | Definition |
 |---|---|
@@ -157,13 +157,13 @@ Task state is the authoritative record of proposed, active, blocked, completed, 
 | Failure behavior | Duplicate candidates annotate existing work. Writer failure leaves the source event retryable. No component mutates task state through a side door. |
 | Human boundary | The human can approve, dismiss, reprioritize, answer uncertainty, and certify completion when objective evidence is insufficient. |
 
-**Invariant: every creation path enters through one gate and every mutation enters through one writer.**
+Invariant: every creation path enters through one gate and every mutation enters through one writer.
 
 Status: the gated task entrance and one-writer lifecycle are **Live**.
 
 ### 7. Actions
 
-Actions perform bounded work through adapters. Authorization alone is not enough. The executor first checks whether the world has changed since the task was staged.
+Actions perform bounded work through adapters. After authorization, the executor checks whether the world has changed since the task was staged.
 
 | Contract | Definition |
 |---|---|
@@ -174,7 +174,7 @@ Actions perform bounded work through adapters. Authorization alone is not enough
 | Failure behavior | If work is already done, surface the evidence instead of duplicating it. Retry only safe transient failures. Stop rather than guess through ambiguity. |
 | Human boundary | Irreversible, reputational, financial, relational, or externally committing actions require explicit human approval. |
 
-**Invariant: reality is checked immediately before work, and execution does not certify its own success.**
+Invariant: reality is checked immediately before work, and execution does not certify its own success.
 
 Status: bounded internal action and automatic drafting are **Live**. A background orchestrator for larger bounded work is **Optional**. External commitments remain **Human-only**.
 
@@ -191,13 +191,13 @@ Notifications allocate scarce human attention. Producers submit candidate notice
 | Failure behavior | If eligibility or policy cannot be evaluated, hold or demote to digest. Never let a policy failure spray unsolicited messages. |
 | Human boundary | The human sets interruption tolerance. Direct replies to deliberate requests are distinct from unsolicited alerts. |
 
-**Invariant: no notification policy decision means no unsolicited interrupt.**
+Invariant: every unsolicited interrupt requires a notification-policy decision.
 
 Status: the shared policy, source registry, repeat suppression, budgets, digest fallback, and volume review are **Live**.
 
 ### 9. Verification
 
-Verification compares claimed state with independent evidence. A successful executor report is evidence to inspect, not proof of completion.
+Verification compares claimed state with independent evidence. An independent verifier inspects each successful executor report before completion is recorded.
 
 | Contract | Definition |
 |---|---|
@@ -205,16 +205,16 @@ Verification compares claimed state with independent evidence. A successful exec
 | Inputs | Action receipt, task expectation, current source state, and prior verification. |
 | Outputs | Verified completion, correction, question, safe retry request, or operational alarm. |
 | Dependencies | Independent probes, confidence thresholds, a reconciliation cadence, and notify-once alarms. |
-| Failure behavior | No evidence means not verified. A failed probe or judge is an operational error, not a finding about the task. Low-confidence results become questions. |
+| Failure behavior | Verification remains pending until independent evidence exists. A failed probe or judge raises an operational error and says nothing about task status. Low-confidence results become questions. |
 | Human boundary | Ambiguous, subjective, or relational completion requires human certification. |
 
-**Invariant: the component that acts does not certify its own result.**
+Invariant: the component that acts does not certify its own result.
 
 Status: dedicated reconciliation and confidence-gated correction are **Live**. Shadow verification is **Optional** for evaluating new checks safely.
 
 ### 10. Memory and retrieval
 
-Memory turns selected operational history into attributable context. Chat history is not memory, and a search index is not the source of truth.
+Memory turns selected operational history into attributable context. Governed files remain authoritative; chat history and the search index support retrieval.
 
 | Contract | Definition |
 |---|---|
@@ -225,7 +225,7 @@ Memory turns selected operational history into attributable context. Chat histor
 | Failure behavior | Empty retrieval refuses without a model call. Invalid references are removed. A damaged index rebuilds from authoritative files. |
 | Human boundary | The human controls privacy, retention exceptions, factual corrections, and whether a suggested procedure becomes a skill or automation. |
 
-**Invariant: retrieved context must be grounded in durable memory, and memory mutations stay inside their guarded boundary.**
+Invariant: retrieved context must be grounded in durable memory, and memory mutations stay inside their guarded boundary.
 
 Status: source locators, class-based retention, guarded curation, resolvable citations, and ranked full-text retrieval are **Live**. Semantic citation verification and complete live source re-fetch are **Designed, not live**.
 
@@ -242,7 +242,7 @@ Operations keeps every loop running and distinguishes written software from work
 | Failure behavior | Stay silent when healthy. Alarm once on actionable drift. Do not call merged, installed, or enabled work live without execution evidence. |
 | Human boundary | The human approves activation, rollback, policy changes, expanded sensing, and higher autonomy. |
 
-**Invariant: deployment status is a reconciled state, not a claim made by the component being checked.**
+Invariant: independent operating evidence determines deployment status.
 
 Status: dependency canaries, scheduled-fleet reconciliation, and deployment-truth checks are **Live**.
 
@@ -426,7 +426,7 @@ Messaging privacy is enforced before history is fetched. Denied conversations ar
 
 ## Cross-cutting controls
 
-Some rules constrain several layers at once. They should be implemented as shared controls, not repeated conventions.
+Some rules constrain several layers at once. Implement them once as shared controls.
 
 | Control | System rule | Default on failure |
 |---|---|---|
@@ -445,11 +445,11 @@ Some rules constrain several layers at once. They should be implemented as share
 
 ### Fail open or fail closed
 
-Failure behavior is a consequence decision, not a universal preference.
+Consequences determine failure behavior.
 
-1. If a false positive could spend money, expose data, interrupt a person, create duplicate work, or make a commitment, fail closed.
-2. If the operation is internal, reversible, independently observable, and cheaper to repair than to omit, it may fail open with a visible missing-context marker.
-3. If neither test is clear, hold and ask.
+A false positive that could spend money, expose data, interrupt a person, create duplicate work, or make a commitment must fail closed.
+
+An internal, reversible, independently observable operation may fail open with a visible missing-context marker when repair is cheaper than omission. When the consequence is unclear, hold and ask.
 
 This means privacy gates, external action, task creation, and unsolicited interruption fail closed. Selected enrichment and non-consequential logging may continue with partial context, but they cannot claim completeness.
 
@@ -461,7 +461,7 @@ This means privacy gates, external action, task creation, and unsolicited interr
 |---|---|---|
 | Observe approved sources, normalize events, retrieve context, suppress noise, create governed internal state, perform proven-safe reversible internal updates, draft artifacts, and reconcile objective state | External messages, offers, prices, commitments of another person's time, sensitive publication, destructive changes, expanded data access, and a new autonomy tier | Relational intent, ambiguous completion, sensitive factual corrections, privacy exceptions, activation, rollback, and every external commitment |
 
-Human authority is exercised through policy and task state, not through informal hope that the model will remember a rule.
+Policy and task state enforce human authority.
 
 ## Reference-system status
 
@@ -469,21 +469,21 @@ As of July 10, 2026, the task-creation chokepoint, shared notification policy, p
 
 The memory pipeline includes governed operational sensors, pointer provenance, class-based retention, guarded curation, resolvable references, and rebuildable ranked full-text retrieval. Some source and action adapters remain **Optional** or deferred.
 
-Schema-enforced model output at every judgment boundary, semantic citation verification, and complete live primary-source re-fetch are **Designed, not live**. An installed or enabled component is not described as live until operating evidence shows that it has run successfully in its intended environment.
+Schema-enforced model output at every judgment boundary, semantic citation verification, and complete live primary-source re-fetch are **Designed, not live**. Live status requires operating evidence that the component ran successfully in its intended environment.
 
 Fast-moving counts, exact schedules, and machine placement are operational snapshots rather than architecture. The dated package snapshot belongs in [README.md](README.md).
 
 ## Failure and recovery
 
-Five rules summarize the system's default posture:
+The system follows five failure defaults:
 
-1. No event, no downstream decision.
-2. No permission, no action.
-3. No independent evidence, no verified completion.
-4. No notification policy decision, no unsolicited interrupt.
-5. No retrieved support, no memory-grounded answer.
+1. A valid event precedes every downstream decision.
+2. Permission precedes action.
+3. Independent evidence precedes verified completion.
+4. A notification-policy decision precedes every unsolicited interrupt.
+5. Retrieved support precedes every memory-grounded answer.
 
-Recovery is a state transition, not repeated prompting. The system retries bounded transient failures, quarantines malformed input, records ambiguity, reconciles claims with source reality, and alarms once when the automation itself needs repair. It stays silent when healthy.
+Recovery uses explicit state transitions. The system retries bounded transient failures, quarantines malformed input, records ambiguity, reconciles claims with source reality, and alarms once when the automation itself needs repair. It stays silent when healthy.
 
 ## Where to go next
 
@@ -491,4 +491,4 @@ Recovery is a state transition, not repeated prompting. The system retries bound
 - Read [sensorium.md](sensorium.md) for the memory and provenance subsystem.
 - Read [design-principles.md](design-principles.md) for the compact rules behind these controls.
 - Use [evolution.md](evolution.md) for shipped, experimental, excluded, and open work.
-- Treat [history.md](history.md) and [war-stories.md](war-stories.md) as optional evidence, not current architecture.
+- Use [history.md](history.md) and [war-stories.md](war-stories.md) as optional evidence for particular design rules.
